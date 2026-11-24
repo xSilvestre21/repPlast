@@ -205,6 +205,38 @@ describe("o que aconteceu com o pagamento", () => {
     // Nem o mês do pagamento, que só aparece em quem atrasou.
     expect(formData.get("contaEm")).toBeNull();
   });
+
+  /*
+   * O caso da varredura: salvar com a venda vazia é recusado, a frase manda
+   * tocar em "Pagou o valor todo" — e o botão não preenchia mais a caixa, que
+   * voltava com o que foi enviado (vazio), enquanto o "Ao salvar" já mostrava a
+   * comissão do valor cheio.
+   */
+  test("depois de um envio recusado, “pagou o valor todo” ainda preenche a caixa", async () => {
+    const acoes = abrir(PEDIDO);
+    acoes.acerto
+      .mockResolvedValueOnce({
+        erro: "Informe o valor da venda — ou toque em “Pagou o valor todo”.",
+        campo: "valorRecebido",
+        valores: { valorRecebido: "", comissaoPercentualRecebido: "5" },
+      })
+      .mockResolvedValueOnce({});
+
+    await page.getByRole("button", { name: "Lançar acerto" }).click();
+    await page.getByRole("button", { name: "Salvar acerto" }).click();
+    await expect.element(page.getByText(/^Informe o valor da venda/)).toBeVisible();
+
+    await page.getByRole("button", { name: /^Pagou o valor todo/ }).click();
+    const caixa = page.getByRole("textbox", { name: /^Valor da venda/ });
+    await expect.element(caixa).toHaveValue("1.000,00");
+    // A frase do erro sai: a caixa foi corrigida.
+    await expect.element(page.getByText(/^Informe o valor da venda/)).not.toBeInTheDocument();
+    await expect.element(page.getByText(/igual ao previsto/)).toBeVisible();
+
+    await page.getByRole("button", { name: "Salvar acerto" }).click();
+    await vi.waitFor(() => expect(acoes.acerto).toHaveBeenCalledTimes(2));
+    expect(acoes.acerto.mock.calls[1][1].get("valorRecebido")).toBe("1.000,00");
+  });
 });
 
 describe("a data de entrega", () => {

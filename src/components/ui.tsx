@@ -1000,9 +1000,10 @@ export function Segmentado<T extends string>({
 }) {
   // No dedo a pastilha cresce de verdade (44px com a borda do grupo): ela é o
   // controle principal da tela, e a área invisível de `alvo-toque` não ajuda a
-  // ver onde tocar.
+  // ver onde tocar. No celular, menos ar dos lados: com 12px, os quatro
+  // status de Pedidos passavam 22px da largura e "Amostras" saía cortado.
   const PASTILHA =
-    "px-3 py-1 pointer-coarse:py-3 rounded-full text-mini font-semibold cursor-pointer " +
+    "px-3 max-sm:px-2 py-1 pointer-coarse:py-3 rounded-full text-mini font-semibold cursor-pointer " +
     "transition-colors duration-200 whitespace-nowrap shrink-0 disabled:opacity-40 disabled:cursor-not-allowed";
   const ATIVA = "bg-folha text-tinta shadow-suave";
   const INATIVA = "text-tinta-2 hover:text-tinta";
@@ -1064,6 +1065,22 @@ export function GradeTotais({ children }: { children: ReactNode }) {
   );
 }
 
+/**
+ * O tamanho da letra de um valor grande (`.cifra text-forte`) para ele caber
+ * numa linha só da célula — que precisa ser `@container`.
+ *
+ * No celular a grade de totais tem duas colunas de ~145px, e "-R$ 34.940,60"
+ * não cabia: o navegador quebrava depois do traço, e o sinal ficava sozinho
+ * numa linha, com o número na de baixo. Com `whitespace-nowrap` não quebra, e
+ * a letra encolhe pela largura da célula (`cqi`) e pela quantidade de
+ * caracteres — onde cabe, fica no tamanho de sempre.
+ */
+export function cifraQueCabe(texto: string): CSSProperties {
+  // Na `.cifra`, cada caractere ocupa ~0,5 da altura da letra (dígito
+  // tabular, tracking negativo); 0,52 deixa uma folga.
+  return { fontSize: `min(var(--text-forte), ${(100 / (texto.length * 0.52)).toFixed(2)}cqi)` };
+}
+
 export function Total({
   rotulo,
   valor,
@@ -1077,11 +1094,17 @@ export function Total({
   tom?: "verde" | "perigo";
 }) {
   const TONS = { verde: "text-verde", perigo: "text-perigo" };
+  const texto = typeof valor === "string";
 
   return (
-    <div className="bg-folha px-4 py-3.5">
+    <div className="@container bg-folha px-4 py-3.5">
       <div className="rotulo">{rotulo}</div>
-      <div className={`cifra text-forte mt-1.5 ${tom ? TONS[tom] : "text-tinta"}`}>{valor}</div>
+      <div
+        className={`cifra text-forte mt-1.5 ${texto ? "whitespace-nowrap" : ""} ${tom ? TONS[tom] : "text-tinta"}`}
+        style={texto ? cifraQueCabe(valor) : undefined}
+      >
+        {valor}
+      </div>
       {detalhe && <div className="text-mini text-tinta-3 mt-1">{detalhe}</div>}
     </div>
   );

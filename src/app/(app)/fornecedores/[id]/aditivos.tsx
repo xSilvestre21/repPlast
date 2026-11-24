@@ -105,12 +105,12 @@ export function SecaoAditivos({
         <Formulario estado={estado} action={enviar} className="space-y-4">
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <Campo name="nome" rotulo="Nome" required placeholder="Deslizante" />
+            <Campo name="nome" rotulo="Nome" required placeholder="Ex.: Deslizante" />
             <Campo
               name="sufixoDescricao"
               rotulo="Sufixo na descrição"
               required
-              placeholder="C/ DESLIZANTE"
+              placeholder="Ex.: C/ DESLIZANTE"
               dica="Entra no fim da descrição impressa do produto."
             />
             <Campo
@@ -118,7 +118,7 @@ export function SecaoAditivos({
               rotulo="Valor somado"
               numero="decimal"
               required
-              placeholder="2,10"
+              placeholder="Ex.: 2,10"
             />
             <Selecao
               name="tipo"

@@ -200,6 +200,9 @@ export function Agenda({
             clientes={clientes}
             comecarMarcando={aberto.marcando}
             clientePadrao={aberto.marcando ? clientePadrao : ""}
+            // Marcado para outro dia: a janela passa a ser a daquele dia, com
+            // o compromisso na lista — e não a de hoje, sem ele.
+            aoIrPara={(dia) => setAberto({ dia, marcando: false })}
           />
         )}
       </Dialogo>

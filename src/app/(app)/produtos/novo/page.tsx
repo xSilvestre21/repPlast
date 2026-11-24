@@ -1,5 +1,4 @@
-import { redirect } from "next/navigation";
-
+import { SoAdministrador } from "@/components/so-administrador";
 import { BotaoLink, Cabecalho, EstadoVazio } from "@/components/ui";
 import { escopoAtual } from "@/lib/sessao";
 
@@ -14,8 +13,15 @@ import { Pagina } from "@/components/pagina";
 export default async function PaginaNovoProduto({ searchParams }: PageProps<"/produtos/novo">) {
   const { orcamentoItem } = await searchParams;
 
-  // Cadastro é do administrador; o preposto que chega por link volta à lista.
-  if (!(await escopoAtual()).ehAdmin) redirect("/produtos");
+  // Cadastro é do administrador; o preposto que chega por link fica sabendo.
+  if (!(await escopoAtual()).ehAdmin) {
+    return (
+      <SoAdministrador
+        oQue="Cadastrar produto é com o administrador do escritório."
+        voltar={{ href: "/produtos", rotulo: "Ver os produtos" }}
+      />
+    );
+  }
 
   const [fornecedores, clientes] = await Promise.all([
     carregarFornecedores(),

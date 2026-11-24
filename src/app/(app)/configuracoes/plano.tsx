@@ -24,6 +24,16 @@ import { Botao, formatarMoeda, Mensagem, SecaoCartao, Selo } from "@/components/
 import type { EstadoFormulario } from "@/lib/erro-formulario";
 import { type CodigoPlano, PLANOS, valorMensal } from "@/lib/planos";
 
+/**
+ * "2 de 3 prepostos inclusos em uso"; passando dos inclusos, "4 prepostos: 3
+ * inclusos + 1 adicional" — antes saía "4 de 3 prepostos inclusos em uso".
+ */
+function usoDosPrepostos(ativos: number, inclusos: number): string {
+  if (ativos <= inclusos) return `${ativos} de ${inclusos} prepostos inclusos em uso`;
+  const extras = ativos - inclusos;
+  return `${ativos} prepostos: ${inclusos} inclusos + ${extras} ${extras === 1 ? "adicional" : "adicionais"}`;
+}
+
 export function CartaoPlano({
   plano,
   prepostosAtivos,
@@ -106,8 +116,7 @@ export function CartaoPlano({
           <p className="mt-2 text-corpo text-tinta-2">
             <span className="text-tinta font-semibold tabular-nums">{formatarMoeda(mensalidadeAgora.toString())}</span>
             {" "}por mês
-            {atual.codigo === "PLUS" &&
-              ` · ${prepostosAtivos} de ${atual.prepostosInclusos} prepostos inclusos em uso`}
+            {atual.codigo === "PLUS" && ` · ${usoDosPrepostos(prepostosAtivos, atual.prepostosInclusos)}`}
           </p>
         </div>
 

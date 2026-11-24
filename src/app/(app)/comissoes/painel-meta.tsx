@@ -186,7 +186,7 @@ export function PainelMeta({
                 <CampoMoeda
                   name="meta"
                   rotulo={`Sua meta a partir de ${nomeDoMes}`}
-                  placeholder="8.000,00"
+                  placeholder="Ex.: 8.000,00"
                   // Com as duas casas: a máscara leria "20000" como centavos.
                   defaultValue={escreverNumeroBr(meta, 2, 2)}
                   aria-describedby="dica-meta"

@@ -16,6 +16,18 @@ import { faixasDoPrefixo } from "./prefixo-medida";
 
 const NOME_DA_UNIDADE = { MIL: "milheiro", KG: "kg", UN: "unidade", CX: "caixa" } as const;
 
+/**
+ * O nome da unidade no "por …" da lista. O rótulo vem do sistema anterior
+ * escrito de qualquer jeito, e a lista mostrava "por MIL" num produto e "por
+ * mil" no outro: o que o sistema reconhece sai com o nome dele; o que ele
+ * não conhece ("rolo", "pacote"), como veio.
+ */
+function nomeDoRotulo(rotulo: string | null, semRotulo: string): string {
+  if (!rotulo?.trim()) return semRotulo;
+  const unidade = unidadeDoRotulo(rotulo);
+  return unidade ? NOME_DA_UNIDADE[unidade] : rotulo.trim();
+}
+
 /** Quantas linhas por fatia, na primeira e em todas as seguintes. */
 export const POR_PAGINA = 20;
 
@@ -217,7 +229,7 @@ export async function buscarProdutos(
 
       return {
         valor: preco.toNumber(),
-        unidade: porKg ? "kg" : (produto.unidadeRotulo ?? "milheiro"),
+        unidade: porKg ? "kg" : nomeDoRotulo(produto.unidadeRotulo, "milheiro"),
       };
     }
 
@@ -234,8 +246,7 @@ export async function buscarProdutos(
             valor: Number(produto.precoAvulso),
             // O rótulo do sistema anterior vem primeiro; sem ele, a unidade em
             // que o item é vendido. Era sempre "unidade", mesmo no milheiro.
-            unidade:
-              produto.unidadeRotulo ?? NOME_DA_UNIDADE[produto.unidadeAvulsa ?? "UN"],
+            unidade: nomeDoRotulo(produto.unidadeRotulo, NOME_DA_UNIDADE[produto.unidadeAvulsa ?? "UN"]),
           }
         : null;
     }

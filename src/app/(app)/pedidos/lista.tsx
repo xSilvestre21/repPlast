@@ -290,7 +290,7 @@ export function ListaPedidos({
                   titulo={pedido.cliente}
                   detalhe={
                     <>
-                      {pedido.fornecedor} · {pedido.itens} item(ns) · {pedido.data}
+                      {pedido.fornecedor} · {pedido.itens} {pedido.itens === 1 ? "item" : "itens"} · {pedido.data}
                       {/* Se dá para procurar por ele, ele precisa estar visível:
                           senão a pessoa busca "228156", a linha aparece e nada
                           nela explica por quê. */}

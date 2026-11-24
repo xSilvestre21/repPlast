@@ -110,7 +110,7 @@ export function SecaoContatos({
                       name="nome"
                       value={linha.nome}
                       onChange={(e) => mudar(linha.chave, "nome", e.target.value)}
-                      placeholder={linha.id ? "" : "João"}
+                      placeholder={linha.id ? "" : "Ex.: João"}
                       className={CLASSE_CONTROLE}
                     />
                   </label>
@@ -120,7 +120,7 @@ export function SecaoContatos({
                       name="setor"
                       value={linha.setor}
                       onChange={(e) => mudar(linha.chave, "setor", e.target.value)}
-                      placeholder={linha.id ? "" : "Comercial"}
+                      placeholder={linha.id ? "" : "Ex.: Comercial"}
                       className={CLASSE_CONTROLE}
                     />
                   </label>
@@ -225,7 +225,7 @@ function CaixaEmail({
       data-campo={campo}
       type="email"
       aria-invalid={erro ? true : undefined}
-      placeholder="pedidos@industria.com.br"
+      placeholder="Ex.: pedidos@industria.com.br"
       className={`${CLASSE_CONTROLE} ${erro ? CLASSE_ERRO : ""}`}
     />
   );

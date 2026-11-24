@@ -1,10 +1,10 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import { Factory, Plus, Sparkles, Users } from "lucide-react";
 
 import { nomeDoMes } from "@/components/navegador-mes";
 import { BotaoLink, Cabecalho, Cartao, EstadoVazio, Placa, Selo, formatarMoeda } from "@/components/ui";
 import { Pagina } from "@/components/pagina";
+import { SoAdministrador } from "@/components/so-administrador";
 import { competenciaDe } from "@/lib/comissao";
 import { escreverNumeroBr } from "@/lib/numero-br";
 import { PLANOS } from "@/lib/planos";
@@ -23,8 +23,15 @@ import { prepostosComComissao } from "./consulta";
 export default async function PaginaPrepostos() {
   const { organizacaoId, db, ehAdmin, plano } = await escopoAtual();
 
-  // Preposto não administra preposto. Some da navegação dele, e some daqui.
-  if (!ehAdmin) notFound();
+  // Preposto não administra preposto. Some da navegação dele, e aqui diz por quê.
+  if (!ehAdmin) {
+    return (
+      <SoAdministrador
+        oQue="Cuidar da equipe de prepostos — acesso, comissão e clientes de cada um — é com o administrador do escritório. A sua comissão está em Comissões."
+        voltar={{ href: "/comissoes", rotulo: "Ver a sua comissão" }}
+      />
+    );
+  }
 
   if (plano !== "PLUS") return <ConvitePlus />;
 

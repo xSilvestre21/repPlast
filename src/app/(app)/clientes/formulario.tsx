@@ -53,14 +53,14 @@ export function FormularioCliente({
               rotulo="Nome curto"
               required
               dica="Usado nas listas e no nome do arquivo PDF."
-              placeholder="EXEMPLO"
+              placeholder="Ex.: MERCADO ABC"
               defaultValue={valores.apelido}
             />
             <Campo
               name="razaoSocial"
               rotulo="Razão social"
               required
-              placeholder="EMBALAGENS EXEMPLO LTDA"
+              placeholder="Ex.: MERCADO ABC LTDA"
               defaultValue={valores.razaoSocial}
             />
             <CampoDocumento
@@ -74,7 +74,7 @@ export function FormularioCliente({
               rotulo="Inscrição estadual"
               autoCapitalize="characters"
               defaultValue={valores.ie}
-              placeholder="123.456.789.012"
+              placeholder="Ex.: 123.456.789.012"
             />
           </div>
         </SecaoCartao>
@@ -138,7 +138,7 @@ export function FormularioCliente({
             <Campo
               name="prazoPagamento"
               rotulo="Prazo de pagamento"
-              placeholder="28/35/42"
+              placeholder="Ex.: 28/35/42"
               defaultValue={valores.prazoPagamento}
             />
           </div>
@@ -155,7 +155,7 @@ export function FormularioCliente({
               name="observacoes"
               rows={4}
               defaultValue={valores.observacoes}
-              placeholder="Recebimento de 2ª a 5ª das 8:00 às 12:00…"
+              placeholder="Ex.: Recebimento de 2ª a 5ª das 8:00 às 12:00…"
             />
           </label>
         </SecaoCartao>

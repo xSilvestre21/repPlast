@@ -86,6 +86,13 @@ describe("prévia e vídeo", () => {
     expect(quadro.getAttribute("srcdoc")).toContain("<b>Val</b>");
   });
 
+  test("a imagem da assinatura encolhe para caber, em vez de sair cortada no celular", async () => {
+    // Sem permissão nenhuma, o quadro não deixa a página medir o que tem
+    // dentro: confere-se a regra que faz a imagem caber.
+    const tela = await render(<PreviaAssinatura html='<img width="420" height="210" src="x.png">' />);
+    expect(tela.container.querySelector("iframe")!.getAttribute("srcdoc")).toContain("img{max-width:100%;height:auto}");
+  });
+
   test("“Ver como fazer” abre o vídeo numa janela", async () => {
     render(<VideoAjuda src="/ajuda/senha-de-app-gmail.mp4" duracao="1 min" titulo="Como criar a senha de app" />);
 

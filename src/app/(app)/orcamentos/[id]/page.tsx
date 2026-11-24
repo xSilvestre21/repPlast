@@ -4,6 +4,7 @@ import { Building2, Factory, FileDown, Mail, Pencil } from "lucide-react";
 
 import { BotaoExcluir } from "@/components/botao-excluir";
 import { type ContatoEnvio, EnvioPorEmail } from "@/components/envio-email";
+import { MaisAcoes } from "@/components/mais-acoes";
 import { SecaoItens } from "@/components/itens-documento";
 import { soIndustriasMarcadas } from "@/lib/industrias-do-ator";
 import { tampaParaTela } from "@/lib/tampa-do-item";
@@ -235,18 +236,10 @@ export default async function PaginaOrcamento({
           (ultimoEnvio ? ` · enviada em ${DATA_HORA.format(ultimoEnvio)}` : "")
         }
         acao={
-          <div className="flex items-start gap-3">
+          // Quebra a linha em vez de passar da borda: no celular, cinco
+          // controles lado a lado cortavam o "Editar" e o "Apagar".
+          <div className="flex flex-wrap items-start gap-3 max-sm:gap-2">
             <SeloOrcamento status={orcamento.status} />
-            <BotaoLink
-              href={`/orcamentos/${orcamento.id}/pdf`}
-              // Rota que GERA o PDF: sem pré-carregar, o servidor só o monta
-              // quando alguém clica — como no PDF do pedido.
-              prefetch={false}
-              variante="secundaria"
-              icone={FileDown}
-            >
-              PDF
-            </BotaoLink>
             {orcamento.itens.length > 0 && (
               <EnvioPorEmail
                 jaEnviado={orcamento.envios.length > 0}
@@ -282,7 +275,7 @@ export default async function PaginaOrcamento({
                   semContatos: para.cadastrado
                     ? `A ${para.nome} não tem e-mail no cadastro. Digite o endereço abaixo.`
                     : "Quem ainda não é cliente não tem e-mail guardado. Digite o endereço abaixo.",
-                  placeholderAvulsos: "compras@cliente.com.br",
+                  placeholderAvulsos: "Ex.: compras@cliente.com.br",
                   faltaDestinatario: "Escolha ou digite pelo menos um e-mail do cliente",
                   tituloEntrega: `Proposta enviada para ${para.nome}`,
                   este: "esta proposta",
@@ -294,14 +287,31 @@ export default async function PaginaOrcamento({
                 Editar
               </BotaoLink>
             )}
-            {descartavel && (
-              <BotaoExcluir
-                rotulo="Apagar"
-                nome={`Orçamento #${orcamento.numero}`}
-                aviso={avisoExclusao}
-                acao={excluirOrcamento.bind(null, orcamento.id)}
-              />
-            )}
+            {/*
+              À vista, o do dia a dia: mandar e editar. O PDF e o Apagar ficam
+              no "Mais ações" do celular, como na ficha do pedido; no
+              computador continuam na linha.
+            */}
+            <MaisAcoes titulo={`Orçamento #${orcamento.numero}`}>
+              <BotaoLink
+                href={`/orcamentos/${orcamento.id}/pdf`}
+                // Rota que GERA o PDF: sem pré-carregar, o servidor só o monta
+                // quando alguém clica — como no PDF do pedido.
+                prefetch={false}
+                variante="secundaria"
+                icone={FileDown}
+              >
+                PDF
+              </BotaoLink>
+              {descartavel && (
+                <BotaoExcluir
+                  rotulo="Apagar"
+                  nome={`Orçamento #${orcamento.numero}`}
+                  aviso={avisoExclusao}
+                  acao={excluirOrcamento.bind(null, orcamento.id)}
+                />
+              )}
+            </MaisAcoes>
           </div>
         }
       />

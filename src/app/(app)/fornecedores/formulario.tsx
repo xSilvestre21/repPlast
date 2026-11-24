@@ -44,7 +44,7 @@ export function FormularioFornecedor({
               rotulo="Nome da indústria"
               required
               defaultValue={valores.nome}
-              placeholder="INDÚSTRIA EXEMPLO"
+              placeholder="Ex.: EMBALAGENS ABC"
               className="sm:col-span-2"
             />
             <Campo
@@ -91,7 +91,7 @@ export function FormularioFornecedor({
               sufixo="%"
               dica="Aplicado sobre o subtotal dos produtos."
               defaultValue={valores.ipiPercentual}
-              placeholder="9,75"
+              placeholder="Ex.: 9,75"
             />
             <Campo
               name="comissaoPercentual"
@@ -100,7 +100,7 @@ export function FormularioFornecedor({
               sufixo="%"
               dica="Cada pedido nasce com ele e pode ser ajustado enquanto estiver aberto."
               defaultValue={valores.comissaoPercentual}
-              placeholder="3"
+              placeholder="Ex.: 3"
             />
             <Campo
               name="fatorKgPadrao"
@@ -108,7 +108,7 @@ export function FormularioFornecedor({
               numero="decimal"
               dica="Apenas sugestão ao cadastrar produto. O valor que vale é o do produto."
               defaultValue={valores.fatorKgPadrao}
-              placeholder="13,50"
+              placeholder="Ex.: 13,50"
             />
             <Campo
               name="diaFechamentoComissao"
@@ -116,7 +116,7 @@ export function FormularioFornecedor({
               numero="inteiro"
               dica="Os pedidos novos já nascem com esse dia: o que vence ou é entregue até ele conta na comissão do mês seguinte. Em branco, conta no próprio mês. A exceção se troca no acerto do pedido."
               defaultValue={valores.diaFechamentoComissao}
-              placeholder="30"
+              placeholder="Ex.: 30"
             />
           </div>
         </SecaoCartao>
@@ -137,7 +137,6 @@ export function FormularioFornecedor({
                   : `O próximo pedido desta indústria sai com o nº ${(Number(valores.ultimoNumeroPedido) + 1).toLocaleString("pt-BR")}.`
               }
               defaultValue={valores.ultimoNumeroPedido}
-              placeholder="0"
             />
             {/* O que a ficha mostrava ao abrir: o contador só se mexe se mudou. */}
             <input

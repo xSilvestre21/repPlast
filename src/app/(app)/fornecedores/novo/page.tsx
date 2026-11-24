@@ -1,5 +1,4 @@
-import { redirect } from "next/navigation";
-
+import { SoAdministrador } from "@/components/so-administrador";
 import { Cabecalho } from "@/components/ui";
 import { escopoAtual } from "@/lib/sessao";
 
@@ -10,8 +9,15 @@ import { Factory } from "lucide-react";
 import { Pagina } from "@/components/pagina";
 
 export default async function PaginaNovoFornecedor() {
-  // Cadastro é do administrador; o preposto que chega por link volta à lista.
-  if (!(await escopoAtual()).ehAdmin) redirect("/fornecedores");
+  // Cadastro é do administrador; o preposto que chega por link fica sabendo.
+  if (!(await escopoAtual()).ehAdmin) {
+    return (
+      <SoAdministrador
+        oQue="Cadastrar indústria é com o administrador do escritório."
+        voltar={{ href: "/fornecedores", rotulo: "Ver as indústrias" }}
+      />
+    );
+  }
 
   return (
     <Pagina>

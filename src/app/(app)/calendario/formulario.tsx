@@ -18,7 +18,7 @@ import { SelecaoBuscavel, type OpcaoBuscavel } from "@/components/selecao-buscav
 import { ErroGeral, Formulario } from "@/components/formulario";
 import { AreaTexto, Botao, Campo } from "@/components/ui";
 import type { Importancia } from "@/lib/agenda";
-import type { DataIso } from "@/lib/calendario";
+import { type DataIso, dataValida } from "@/lib/calendario";
 
 import { salvarCompromisso, type EstadoFormulario } from "./acoes";
 import type { CompromissoDaAgenda } from "./consulta";
@@ -65,7 +65,8 @@ export function FormularioCompromisso({
   dia: DataIso;
   clientes: OpcaoBuscavel[];
   clientePadrao?: string;
-  aoTerminar: () => void;
+  /** Salvou: com o dia em que o compromisso ficou. Cancelou: sem dia. */
+  aoTerminar: (diaSalvo?: DataIso) => void;
 }) {
   /*
    * Salvou sem erro: fecha — e o fechar acontece AQUI, na ação, depois que o
@@ -76,7 +77,10 @@ export function FormularioCompromisso({
   const [estado, enviar, salvando] = useActionState<EstadoFormulario, FormData>(
     async (anterior, formData) => {
       const resultado = await salvarCompromisso(compromisso?.id ?? null, anterior, formData);
-      if (!resultado.erro) aoTerminar();
+      // O dia que foi salvo, e não o do painel: marcar para o dia 25 a partir
+      // de "hoje" tem de mostrar o dia 25, onde o compromisso está.
+      const data = formData.get("data");
+      if (!resultado.erro) aoTerminar(typeof data === "string" && dataValida(data) ? data : undefined);
       return resultado;
     },
     {},
@@ -95,7 +99,7 @@ export function FormularioCompromisso({
         required
         maxLength={200}
         defaultValue={compromisso?.titulo ?? ""}
-        placeholder="Visita a um cliente, reunião na indústria…"
+        placeholder="Ex.: Visita a um cliente, reunião na indústria…"
         // Os dois, de propósito. `data-autofocus`: quando o formulário abre
         // junto com a janela, o `showModal()` rouba o foco e o `Dialogo` o
         // devolve aqui. `autoFocus`: quando ele monta com a janela já aberta
@@ -201,7 +205,7 @@ export function FormularioCompromisso({
         <Botao type="submit" carregando={salvando}>
           {compromisso ? "Salvar alterações" : "Marcar compromisso"}
         </Botao>
-        <Botao type="button" variante="secundaria" tamanho="compacto" onClick={aoTerminar}>
+        <Botao type="button" variante="secundaria" tamanho="compacto" onClick={() => aoTerminar()}>
           Cancelar
         </Botao>
       </div>

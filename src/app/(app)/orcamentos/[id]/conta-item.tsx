@@ -548,12 +548,12 @@ export function ContaItem({
             <div className="grid gap-3 grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 lg:items-start">
               <CampoNumero rotulo="Largura" sufixo="cm" nome="larguraCm" conta={conta} alterar={alterar} obrigatorio />
               <CampoNumero rotulo="Comprimento" sufixo="cm" nome="comprimentoCm" conta={conta} alterar={alterar} obrigatorio />
-              <CampoNumero rotulo="Espessura" sufixo="mm" nome="espessuraMm" conta={conta} alterar={alterar} obrigatorio placeholder="0,08" />
+              <CampoNumero rotulo="Espessura" sufixo="mm" nome="espessuraMm" conta={conta} alterar={alterar} obrigatorio placeholder="Ex.: 0,08" />
               <Campo
                 name="sanfona"
                 rotulo="Sanfona"
                 numero="decimal"
-                placeholder="13,50"
+                placeholder="Ex.: 13,50"
                 value={conta.sanfona}
                 onChange={(e) => alterar("sanfona")(e.target.value)}
               />
@@ -564,10 +564,10 @@ export function ContaItem({
                 alterar={alterar}
                 obrigatorio
                 placeholder={
-                  materialDaTabela ? formatarNumero(materialDaTabela.precoKg, 2) : "13,50"
+                  materialDaTabela ? `Tabela: ${formatarNumero(materialDaTabela.precoKg, 2)}` : "Ex.: 13,50"
                 }
               />
-              <CampoNumero rotulo="Densidade" nome="densidade" conta={conta} alterar={alterar} placeholder="0,1" />
+              <CampoNumero rotulo="Densidade" nome="densidade" conta={conta} alterar={alterar} placeholder="Ex.: 0,1" />
             </div>
           )}
 
@@ -617,7 +617,7 @@ export function ContaItem({
                 nome="larguraMm"
                 conta={conta}
                 alterar={alterar}
-                placeholder={ehShrink ? "42" : "500"}
+                placeholder={ehShrink ? "Ex.: 42" : "Ex.: 500"}
               />
               <CampoNumero
                 rotulo={ehShrink ? "Espessura" : "Micragem"}
@@ -625,7 +625,7 @@ export function ContaItem({
                 nome="micragem"
                 conta={conta}
                 alterar={alterar}
-                placeholder={ehShrink ? "0,07" : "25"}
+                placeholder={ehShrink ? "Ex.: 0,07" : "Ex.: 25"}
               />
             </div>
           )}

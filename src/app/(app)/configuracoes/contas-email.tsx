@@ -73,7 +73,18 @@ export type ContaVisivel = {
   adicionarAssinatura: AcaoConta;
 };
 
-const DATA_HORA = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" });
+/*
+ * Com o fuso dito: este componente é desenhado no servidor E no navegador, e
+ * sem ele cada um usava o próprio relógio — fora de Brasília (um notebook em
+ * viagem, um servidor em UTC) a hora saía diferente e a hidratação acusava.
+ * É o fuso do sistema (`FUSO_DO_SISTEMA`, em `lib/ambiente.ts`, que é do
+ * servidor e não entra aqui).
+ */
+const DATA_HORA = new Intl.DateTimeFormat("pt-BR", {
+  dateStyle: "short",
+  timeStyle: "short",
+  timeZone: "America/Sao_Paulo",
+});
 
 export function SecaoContasEmail({
   contas,
@@ -660,7 +671,7 @@ function FormConta({
             className="sm:col-span-2"
             value={host}
             onChange={(e) => setHost(e.target.value)}
-            placeholder="smtp.seudominio.com.br"
+            placeholder="Ex.: smtp.seudominio.com.br"
           />
           <Campo
             name="porta"

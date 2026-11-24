@@ -14,6 +14,7 @@ import Link from "next/link";
 import { useMemo } from "react";
 
 import { Grafico, type OpcaoGrafico } from "@/components/grafico/echarts";
+import { cifraQueCabe } from "@/components/ui";
 import { useTemaGrafico } from "@/components/grafico/use-tema-grafico";
 import { kpisDoMes, mesesAte, type Kpis } from "@/lib/grafico/agregar";
 import type { BaseDosGraficos } from "@/lib/grafico/base";
@@ -126,7 +127,7 @@ export function FaixaKpis({ base }: { base: BaseDosGraficos }) {
           <Link
             key={chave}
             href={`/comissoes?mes=${base.competencia}`}
-            className="block bg-folha hover:bg-folha-2 transition-colors px-4 pt-3.5 pb-2 min-w-0"
+            className="@container block bg-folha hover:bg-folha-2 transition-colors px-4 pt-3.5 pb-2 min-w-0"
           >
             <div className="flex items-center justify-between gap-2">
               <span className="rotulo">{rotulo}</span>
@@ -136,7 +137,13 @@ export function FaixaKpis({ base }: { base: BaseDosGraficos }) {
                 <Variacao atual={valor} anterior={antes} contra={nomeAnterior} invertida={chave === "aAcertar"} />
               )}
             </div>
-            <div className={`cifra text-forte mt-1.5 numerico ${tomValor}`}>{moedaDe(valor)}</div>
+            {/* Numa linha só: no celular, o sinal de "-R$ 1.234,56" caía sozinho. */}
+            <div
+              className={`cifra text-forte mt-1.5 numerico whitespace-nowrap ${tomValor}`}
+              style={cifraQueCabe(moedaDe(valor))}
+            >
+              {moedaDe(valor)}
+            </div>
             <div className="text-mini text-tinta-3 mt-1">{detalhe(atual)}</div>
 
             <Grafico

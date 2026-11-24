@@ -93,7 +93,7 @@ export function EnderecoPeloCep({ valores }: { valores: ValoresEndereco }) {
         ref={numero}
         name="numero"
         rotulo="Número"
-        placeholder="505"
+        placeholder="Ex.: 505"
         // Ver `endereco-cobranca.tsx`: `address-line2` é o do complemento.
         autoComplete="off"
         dica="Sem número? Escreva S/N."
@@ -103,12 +103,12 @@ export function EnderecoPeloCep({ valores }: { valores: ValoresEndereco }) {
         ref={complemento}
         name="complemento"
         rotulo="Complemento"
-        placeholder="Galpão 2, sala 3"
+        placeholder="Ex.: Galpão 2, sala 3"
         defaultValue={valores.complemento}
       />
       <Campo ref={bairro} name="bairro" rotulo="Bairro" defaultValue={valores.bairro} />
       <Campo ref={municipio} name="municipio" rotulo="Município" defaultValue={valores.municipio} />
-      <Campo ref={uf} name="uf" rotulo="UF" maxLength={2} defaultValue={valores.uf} placeholder="SP" />
+      <Campo ref={uf} name="uf" rotulo="UF" maxLength={2} defaultValue={valores.uf} placeholder="Ex.: SP" />
     </div>
   );
 }

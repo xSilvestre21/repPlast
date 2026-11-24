@@ -53,7 +53,7 @@ export function SecaoCabecalho({
   const [estado, enviar, enviando] = useActionState(acao, {});
 
   return (
-    <Formulario estado={estado} action={enviar} className="space-y-5">
+    <Formulario estado={estado} action={enviar} className={`space-y-5 ${editavel ? "" : "somente-leitura"}`}>
 
       <SecaoCartao
         icone={ClipboardList}
@@ -74,12 +74,13 @@ export function SecaoCabecalho({
           <Campo
             name="prazoPagamento"
             rotulo="Prazo de pagamento"
-            placeholder="28/35/42"
+            placeholder="Ex.: 28/35/42"
             defaultValue={valores.prazoPagamento}
           />
           <CampoData
             name="prazoEntrega"
             rotulo="Prazo de entrega"
+            disabled={!editavel}
             defaultValue={valores.prazoEntrega}
           />
 
@@ -169,12 +170,17 @@ export function SecaoCabecalho({
         titulo="Observações"
         descricao="Recados para a indústria. Vêm preenchidos com as observações do cliente."
       >
-        <AreaTexto
-          name="observacoes"
-          rows={5}
-          disabled={!editavel}
-          defaultValue={valores.observacoes}
-        />
+        {/* O título da seção diz o que é a caixa, mas só para quem vê; o
+            leitor de tela, ao chegar nela, dizia só "caixa de texto". */}
+        <label className="block">
+          <span className="sr-only">Observações</span>
+          <AreaTexto
+            name="observacoes"
+            rows={5}
+            disabled={!editavel}
+            defaultValue={valores.observacoes}
+          />
+        </label>
       </SecaoCartao>
 
       {editavel && (

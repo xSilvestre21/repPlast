@@ -710,7 +710,7 @@ export function FormularioProduto({
                 sufixo="cm"
                 numero="decimal"
                 required
-                placeholder="99"
+                placeholder="Ex.: 99"
                 value={campos.larguraCm}
                 onChange={(e) => alterar("larguraCm")(e.target.value)}
               />
@@ -720,7 +720,7 @@ export function FormularioProduto({
                 sufixo="cm"
                 numero="decimal"
                 required
-                placeholder="166"
+                placeholder="Ex.: 166"
                 value={campos.comprimentoCm}
                 onChange={(e) => alterar("comprimentoCm")(e.target.value)}
               />
@@ -730,7 +730,7 @@ export function FormularioProduto({
                 sufixo="mm"
                 numero="decimal"
                 required
-                placeholder="0,08"
+                placeholder="Ex.: 0,08"
                 value={campos.espessuraMm}
                 onChange={(e) => alterar("espessuraMm")(e.target.value)}
               />
@@ -739,7 +739,7 @@ export function FormularioProduto({
                 rotulo="Sanfona"
                 numero="decimal"
                 dica="Só números. O 09 sai com o zero."
-                placeholder="13,50"
+                placeholder="Ex.: 13,50"
                 value={campos.sanfona}
                 onChange={(e) => alterar("sanfona")(e.target.value)}
               />
@@ -752,10 +752,12 @@ export function FormularioProduto({
                 /*
                   O valor da tabela entra como placeholder, não preenchido: ele
                   lembra quanto está cadastrado sem decidir pelo usuário, que é
-                  quem negocia. Continua obrigatório — em branco não salva.
+                  quem negocia. Continua obrigatório — em branco não salva. Com
+                  "Tabela:" na frente: o número sozinho, em cinza, parecia já
+                  preenchido.
                 */
                 placeholder={
-                  materialDaTabela ? formatarNumero(materialDaTabela.precoKg, 2) : "13,50"
+                  materialDaTabela ? `Tabela: ${formatarNumero(materialDaTabela.precoKg, 2)}` : "Ex.: 13,50"
                 }
                 dica={
                   materialDaTabela
@@ -779,7 +781,7 @@ export function FormularioProduto({
                 name="densidade"
                 rotulo="Densidade"
                 numero="decimal"
-                placeholder="0,1"
+                placeholder="Ex.: 0,1"
                 dica="Entra na conta do peso. Vazia, vale 0,1."
                 value={campos.densidade}
                 onChange={(e) => alterar("densidade")(e.target.value)}
@@ -1002,7 +1004,7 @@ export function FormularioProduto({
                 rotulo="Largura"
                 sufixo={ehShrink ? undefined : "mm"}
                 numero="decimal"
-                placeholder={ehShrink ? "42" : "500"}
+                placeholder={ehShrink ? "Ex.: 42" : "Ex.: 500"}
                 value={campos.larguraMm}
                 onChange={(e) => alterar("larguraMm")(e.target.value)}
               />
@@ -1010,7 +1012,7 @@ export function FormularioProduto({
                 name="micragem"
                 rotulo="Micragem"
                 numero="decimal"
-                placeholder={ehShrink ? "0,07" : "25"}
+                placeholder={ehShrink ? "Ex.: 0,07" : "Ex.: 25"}
                 value={campos.micragem}
                 onChange={(e) => alterar("micragem")(e.target.value)}
               />

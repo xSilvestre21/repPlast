@@ -611,7 +611,7 @@ export function SecaoMateriais({
               name="nome"
               rotulo="Tipo"
               required
-              placeholder="PEAD"
+              placeholder="Ex.: PEAD"
               dica="Sai impresso na descrição do saco."
             />
             <Campo
@@ -619,7 +619,7 @@ export function SecaoMateriais({
               rotulo="Valor"
               numero="decimal"
               required
-              placeholder="14,00"
+              placeholder="Ex.: 14,00"
               sufixo="R$"
               dica="Por quilo. Vira o fator kg sugerido."
             />
@@ -627,7 +627,7 @@ export function SecaoMateriais({
               name="precoMinimoKg"
               rotulo="Valor mínimo"
               numero="decimal"
-              placeholder="12,00"
+              placeholder="Ex.: 12,00"
               sufixo="R$"
               dica="Opcional. Abaixo dele o produto avisa, mas salva."
             />
@@ -635,7 +635,7 @@ export function SecaoMateriais({
               name="densidade"
               rotulo="Densidade"
               numero="decimal"
-              placeholder="0,1"
+              placeholder="Ex.: 0,1"
               dica="Entra na conta do peso. Vazia, o produto usa 0,1."
             />
           </div>

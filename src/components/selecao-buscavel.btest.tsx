@@ -256,6 +256,73 @@ describe("digitar logo ao entrar", () => {
     expect(campo.selectionStart).toBe(campo.value.length);
     await expect.element(tela.getByRole("option", { name: /Caixa/ })).toBeVisible();
   });
+
+  /*
+   * O caso da varredura, no Novo produto: o Cliente nasce em "Sem cliente", e
+   * clicar e digitar "cepe" dava "Sem clientecepe" — "Nada encontrado". Soltar
+   * o botão do mouse DENTRO do texto selecionado desfaz a seleção depois do
+   * clique, e na página cheia o quadro que a refazia vinha depois da tecla.
+   * Aqui a seleção é desfeita à mão, como o navegador fazia lá.
+   */
+  function Cliente() {
+    const [id, setId] = useState("");
+    return (
+      <SelecaoBuscavel
+        name="clienteId"
+        rotulo="Cliente"
+        opcoes={[{ id: "", rotulo: "Sem cliente" }, ...PRODUTOS]}
+        value={id}
+        aoEscolher={setId}
+        placeholder="Digite para achar…"
+      />
+    );
+  }
+
+  async function abrirSemSelecao(cursor: (rotulo: string) => number) {
+    const tela = await render(<Cliente />);
+    const campo = tela.getByRole("combobox");
+    await campo.click();
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const caixa = campo.element() as HTMLInputElement;
+    const posicao = cursor(caixa.value);
+    caixa.setSelectionRange(posicao, posicao);
+    return { tela, campo };
+  }
+
+  test("com o cursor no fim do rótulo, o que se digita é a busca", async () => {
+    const { tela, campo } = await abrirSemSelecao((rotulo) => rotulo.length);
+    await userEvent.keyboard("canela");
+
+    await expect.element(campo).toHaveValue("canela");
+    await expect.element(tela.getByRole("option", { name: /Caixa/ })).toBeVisible();
+  });
+
+  test("com o cursor no meio do rótulo, também", async () => {
+    const { campo } = await abrirSemSelecao(() => 3);
+    await userEvent.keyboard("pead");
+
+    await expect.element(campo).toHaveValue("pead");
+  });
+
+  test("depois da primeira tecla, a busca se edita como texto", async () => {
+    const { campo } = await abrirSemSelecao((rotulo) => rotulo.length);
+    await userEvent.keyboard("canelx{Backspace}a");
+
+    await expect.element(campo).toHaveValue("canela");
+  });
+
+  test("no modo livre, emendar no texto continua valendo", async () => {
+    const tela = await render(
+      <SelecaoBuscavel name="material" rotulo="Material" opcoes={PRODUTOS} livre defaultValue="PEAD" />,
+    );
+    const campo = tela.getByRole("combobox");
+    await campo.click();
+    const caixa = campo.element() as HTMLInputElement;
+    caixa.setSelectionRange(4, 4);
+    await userEvent.keyboard(" BAIXA");
+
+    await expect.element(campo).toHaveValue("PEAD BAIXA");
+  });
 });
 
 describe("modo livre: a lista só sugere", () => {

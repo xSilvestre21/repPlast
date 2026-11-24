@@ -546,9 +546,14 @@ function Recebi({
     indústria paga o combinado, e quem precisa mudar muda.
   */
   const [percentual, setPercentual] = useState(pedido.percentualRecebido || pedido.percentual);
-  // Remonta o campo do valor quando o botão o preenche: ele é não controlado
-  // (a máscara escreve direto no nó), e guardaria o que estava.
-  const [geracao, setGeracao] = useState(0);
+  /*
+   * O botão "Pagou o valor todo" escreve direto na caixa: ela é não controlada
+   * (a máscara escreve no nó). Remontá-la com outro `defaultValue` não servia —
+   * depois de um envio recusado, o `Campo` volta com o que foi ENVIADO, e não
+   * com o `defaultValue`; a caixa ficava vazia enquanto o "Ao salvar" já
+   * mostrava a comissão do valor cheio.
+   */
+  const valorRef = useRef<HTMLInputElement>(null);
 
   const cheio = mascararMoeda(new Decimal(pedido.base).toFixed(2));
   // A troca do mês em que conta, recolhida atrás de "Mudar o mês": no caso de
@@ -641,7 +646,7 @@ function Recebi({
           vizinhos desceriam junto. */}
       <div className="flex flex-wrap items-start gap-3">
         <CampoMoeda
-          key={geracao}
+          ref={valorRef}
           name="valorRecebido"
           // Curto, numa linha só: em duas, a caixa descia e saía da linha da
           // do %. O resto vai na dica, embaixo.
@@ -649,7 +654,7 @@ function Recebi({
           dica="A venda que a indústria considerou — não a comissão."
           defaultValue={valor}
           onChange={(e) => setValor(e.currentTarget.value)}
-          placeholder={cheio}
+          placeholder={`Ex.: ${cheio}`}
           className="basis-56 grow sm:grow-0"
         />
 
@@ -673,8 +678,14 @@ function Recebi({
                 variante="secundaria"
                 tamanho="compacto"
                 onClick={() => {
+                  const caixa = valorRef.current;
+                  if (caixa) {
+                    caixa.value = cheio;
+                    // O formulário ouve o `input` para tirar o erro da caixa:
+                    // ela foi corrigida, como se tivesse sido digitada.
+                    caixa.dispatchEvent(new Event("input", { bubbles: true }));
+                  }
                   setValor(cheio);
-                  setGeracao((g) => g + 1);
                 }}
                 className="max-sm:w-full max-sm:py-3"
               >

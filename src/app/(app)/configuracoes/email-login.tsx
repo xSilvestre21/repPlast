@@ -64,7 +64,7 @@ export function FormEmailLogin({
                 rotulo="E-mail novo"
                 type="email"
                 autoComplete="email"
-                placeholder="voce@escritorio.com.br"
+                placeholder="Ex.: voce@escritorio.com.br"
                 required
               />
               <CampoSenha

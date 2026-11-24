@@ -63,8 +63,17 @@ export function bateComBusca(texto: string, busca: string): boolean {
   return termos.every((termo) => doTexto.some((palavra) => palavra.startsWith(termo)));
 }
 
-/** Quanto abaixo do topo da janela a seção "começa" — a barra fixa tem 56 px. */
-const LINHA_DO_TOPO = 96;
+/**
+ * A linha de leitura: a seção que já a cruzou é a que se está lendo.
+ *
+ * Era fixa, a 96 px do topo (a barra fixa tem 56). Uma seção só virava a atual
+ * quando o começo dela chegava lá em cima, e o índice ficava marcando
+ * "Escritório" com a tela já quase toda em E-mail. A 40% da altura da janela,
+ * a seção muda quando ela passa a ocupar a maior parte da tela. Nunca acima da
+ * barra: o clique no índice para a seção 80 px abaixo do topo (`scroll-mt-20`).
+ */
+const LINHA_MINIMA = 96;
+const linhaDeLeitura = () => Math.max(LINHA_MINIMA, window.innerHeight * 0.4);
 
 export function SecoesConfiguracao({
   secoes,
@@ -110,7 +119,7 @@ export function SecoesConfiguracao({
     }
   }, [busca, children]);
 
-  // A seção em que a leitura está: a última cujo começo já passou da linha do topo.
+  // A seção em que a leitura está: a última cujo começo já passou da linha de leitura.
   useEffect(() => {
     let quadro = 0;
     function medir() {
@@ -118,9 +127,10 @@ export function SecoesConfiguracao({
       const raiz = conteudo.current;
       if (!raiz) return;
       const visiveis = [...raiz.querySelectorAll<HTMLElement>("[data-secao]:not([hidden])")];
+      const linha = linhaDeLeitura();
       let atual = "";
       for (const secao of visiveis) {
-        if (!atual || secao.getBoundingClientRect().top <= LINHA_DO_TOPO) atual = secao.id;
+        if (!atual || secao.getBoundingClientRect().top <= linha) atual = secao.id;
       }
       // No fim da página, a última seção é a atual mesmo sem chegar à linha do
       // topo — curta como Preferências, ela nunca chegaria, e o índice ficaria

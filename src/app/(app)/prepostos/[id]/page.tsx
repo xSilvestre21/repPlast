@@ -20,6 +20,7 @@ import {
 import { AcaoComRecusa } from "@/components/acao-com-recusa";
 import { nomeDoMes } from "@/components/navegador-mes";
 import { Pagina } from "@/components/pagina";
+import { SoAdministrador } from "@/components/so-administrador";
 import { SeloStatus } from "@/components/selo-status";
 import {
   Botao,
@@ -73,7 +74,15 @@ export default async function PaginaPreposto({
   const { organizacaoId, db, ehAdmin, plano } = await escopoAtual();
 
   // O mesmo porteiro da lista: preposto não administra preposto.
-  if (!ehAdmin || plano !== "PLUS") notFound();
+  if (!ehAdmin) {
+    return (
+      <SoAdministrador
+        oQue="Cuidar da equipe de prepostos — acesso, comissão e clientes de cada um — é com o administrador do escritório. A sua comissão está em Comissões."
+        voltar={{ href: "/comissoes", rotulo: "Ver a sua comissão" }}
+      />
+    );
+  }
+  if (plano !== "PLUS") notFound();
 
   const ficha = await fichaDoPreposto(db, organizacaoId, id);
   if (!ficha) notFound();
@@ -327,7 +336,7 @@ export default async function PaginaPreposto({
                   rotulo="Falta pagar"
                   valor={comissao.aRepassar}
                   nota="o que o escritório deve a ele"
-                  tom={Number(comissao.aRepassar) > 0 ? "sol" : undefined}
+                  tom={Number(comissao.aRepassar) > 0 ? "perigo" : undefined}
                 />
               </dl>
             </Cartao>
@@ -467,9 +476,11 @@ function Valor({
   rotulo: string;
   valor: string;
   nota: string;
-  tom?: "verde" | "sol";
+  tom?: "verde" | "perigo";
 }) {
-  const cor = tom === "verde" ? "text-verde" : tom === "sol" ? "text-destaque" : "text-tinta";
+  // "Falta pagar" em vermelho, como em Comissões. Era o amarelo do marca-texto
+  // (`--destaque`), feito para fundo: em letra, sobre o branco, quase sumia.
+  const cor = tom === "verde" ? "text-verde" : tom === "perigo" ? "text-perigo" : "text-tinta";
   return (
     <div className="min-w-0">
       <dt className="rotulo">{rotulo}</dt>

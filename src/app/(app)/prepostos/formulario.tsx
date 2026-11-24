@@ -86,11 +86,11 @@ export function FormularioPreposto({
           descricao="Nome e sobrenome assinam o rodapé das propostas dele e aparecem em Comissões."
         >
           <div className="grid gap-4 sm:grid-cols-2">
-            <Campo name="nome" rotulo="Nome" required placeholder="Ana" defaultValue={atuais.nome} />
+            <Campo name="nome" rotulo="Nome" required placeholder="Ex.: Ana" defaultValue={atuais.nome} />
             <Campo
               name="sobrenome"
               rotulo="Sobrenome"
-              placeholder="Souza"
+              placeholder="Ex.: Souza"
               defaultValue={atuais.sobrenome}
             />
           </div>
@@ -108,7 +108,7 @@ export function FormularioPreposto({
               // nem vai no envio, que de todo jeito não o lê na edição.
               disabled={!novo}
               autoComplete="off"
-              placeholder="ana@exemplo.com.br"
+              placeholder="Ex.: ana@exemplo.com.br"
               defaultValue={atuais.email}
               dica={novo ? "É com ele que o preposto entra no sistema." : "É o login dele — não muda por aqui."}
             />
@@ -126,7 +126,7 @@ export function FormularioPreposto({
               name="comissaoPercentualPadrao"
               rotulo="% da comissão"
               numero="decimal"
-              placeholder="50"
+              placeholder="Ex.: 50"
               sufixo="%"
               defaultValue={atuais.comissaoPercentual}
             />

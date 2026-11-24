@@ -54,11 +54,11 @@ const COMO_ESCRITO = (valor: string) => valor;
 
 /** O exemplo e o teclado do celular de cada tipo de chave. */
 const JEITO_DA_CHAVE: Record<string, { placeholder: string; inputMode: "numeric" | "tel" | "email" | "text" }> = {
-  CNPJ: { placeholder: "12.345.678/0001-95", inputMode: "numeric" },
-  CPF: { placeholder: "123.456.789-09", inputMode: "numeric" },
-  EMAIL: { placeholder: "financeiro@industria.com.br", inputMode: "email" },
-  CELULAR: { placeholder: "(11) 91234-5678", inputMode: "tel" },
-  ALEATORIA: { placeholder: "123e4567-e89b-12d3-a456-426614174000", inputMode: "text" },
+  CNPJ: { placeholder: "Ex.: 12.345.678/0001-95", inputMode: "numeric" },
+  CPF: { placeholder: "Ex.: 123.456.789-09", inputMode: "numeric" },
+  EMAIL: { placeholder: "Ex.: financeiro@industria.com.br", inputMode: "email" },
+  CELULAR: { placeholder: "Ex.: (11) 91234-5678", inputMode: "tel" },
+  ALEATORIA: { placeholder: "Ex.: 123e4567-e89b-12d3-a456-426614174000", inputMode: "text" },
 };
 const SEM_TIPO = { placeholder: "A chave que a indústria passou", inputMode: "text" } as const;
 
@@ -114,7 +114,7 @@ function Campos({ pagamento }: { pagamento: DadosPagamento }) {
       <Campo
         name="pagamentoBanco"
         rotulo="Banco"
-        placeholder="Itaú"
+        placeholder="Ex.: Itaú"
         autoComplete="off"
         defaultValue={pagamento.banco}
       />
@@ -139,7 +139,7 @@ function Campos({ pagamento }: { pagamento: DadosPagamento }) {
         rotulo="Favorecido"
         className="sm:col-span-2 lg:col-span-3"
         dica="Em nome de quem está a conta."
-        placeholder="INDÚSTRIA EXEMPLO LTDA"
+        placeholder="Ex.: EMBALAGENS ABC LTDA"
         autoComplete="off"
         defaultValue={pagamento.favorecido}
       />
@@ -156,7 +156,7 @@ function Campos({ pagamento }: { pagamento: DadosPagamento }) {
         className="sm:col-span-2 lg:col-span-4"
         rows={3}
         dica="O que não cabe nos campos acima. Vai no fim do texto copiado."
-        placeholder="Boleto: pedir ao financeiro@industria.com.br"
+        placeholder="Ex.: Boleto: pedir ao financeiro@industria.com.br"
         defaultValue={pagamento.observacoes}
       />
     </div>

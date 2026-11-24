@@ -1,7 +1,8 @@
-import { notFound, redirect } from "next/navigation";
+import { redirect } from "next/navigation";
 import { UserPlus } from "lucide-react";
 
 import { Pagina } from "@/components/pagina";
+import { SoAdministrador } from "@/components/so-administrador";
 import { Cabecalho, formatarMoeda } from "@/components/ui";
 import { PLANOS, valorMensal } from "@/lib/planos";
 import { escopoAtual } from "@/lib/sessao";
@@ -15,7 +16,14 @@ export default async function PaginaNovoPreposto() {
 
   // O mesmo porteiro da lista: preposto não inscreve preposto, e fora do Plus
   // a lista é que explica o que falta.
-  if (!ehAdmin) notFound();
+  if (!ehAdmin) {
+    return (
+      <SoAdministrador
+        oQue="Cuidar da equipe de prepostos — acesso, comissão e clientes de cada um — é com o administrador do escritório. A sua comissão está em Comissões."
+        voltar={{ href: "/comissoes", rotulo: "Ver a sua comissão" }}
+      />
+    );
+  }
   if (plano !== "PLUS") redirect("/prepostos");
 
   const [industrias, ativos, organizacao] = await Promise.all([

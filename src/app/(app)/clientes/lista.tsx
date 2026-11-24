@@ -289,7 +289,7 @@ export function ListaClientes({
                   nota={
                     <>
                       {cliente.local || "—"}
-                      {cliente.pedidos > 0 && ` · ${cliente.pedidos} pedido(s)`}
+                      {cliente.pedidos > 0 && ` · ${cliente.pedidos} ${cliente.pedidos === 1 ? "pedido" : "pedidos"}`}
                     </>
                   }
                 />

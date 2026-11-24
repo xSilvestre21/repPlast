@@ -155,7 +155,11 @@ export function Campo({
           }`}
         />
         {sufixo && (
-          <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-mini text-tinta-3 pointer-events-none">
+          // `data-sufixo`: na ficha em leitura ele encosta no número (`globals.css`).
+          <span
+            data-sufixo=""
+            className="absolute right-3.5 top-1/2 -translate-y-1/2 text-mini text-tinta-3 pointer-events-none"
+          >
             {sufixo}
           </span>
         )}

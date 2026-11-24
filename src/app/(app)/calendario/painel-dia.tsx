@@ -34,12 +34,15 @@ export function PainelDia({
   clientes,
   comecarMarcando = false,
   clientePadrao = "",
+  aoIrPara,
 }: {
   dia: DataIso;
   itens: ItemDoDia[];
   clientes: OpcaoBuscavel[];
   comecarMarcando?: boolean;
   clientePadrao?: string;
+  /** Salvou um compromisso em outro dia: o painel passa a ser o daquele dia. */
+  aoIrPara: (dia: DataIso) => void;
 }) {
   /** `null`: a lista. "novo": marcando. Um compromisso: alterando ele. */
   const [editando, setEditando] = useState<"novo" | CompromissoDaAgenda | null>(
@@ -54,7 +57,10 @@ export function PainelDia({
         clientes={clientes}
         clientePadrao={clientePadrao}
         compromisso={editando === "novo" ? undefined : editando}
-        aoTerminar={() => setEditando(null)}
+        aoTerminar={(diaSalvo) => {
+          if (diaSalvo && diaSalvo !== dia) aoIrPara(diaSalvo);
+          else setEditando(null);
+        }}
       />
     );
   }

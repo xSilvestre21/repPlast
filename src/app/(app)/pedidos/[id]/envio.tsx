@@ -76,7 +76,7 @@ export function BotaoEnviarEmail({
         ) : (
           <>Nenhum contato cadastrado nesta indústria. Digite o e-mail abaixo.</>
         ),
-        placeholderAvulsos: "alguem@industria.com.br",
+        placeholderAvulsos: "Ex.: alguem@industria.com.br",
         guardarAvulsosEm: editaIndustria ? fornecedor.nome : undefined,
         copiaCliente: cliente,
         faltaDestinatario: "Escolha pelo menos um destinatário na indústria",

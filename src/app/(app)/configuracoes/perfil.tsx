@@ -40,12 +40,12 @@ export function FormPerfil({
     >
       <Formulario estado={estado} action={enviar} className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-2">
-          <Campo name="nome" rotulo="Nome" required placeholder="João" defaultValue={nome} autoComplete="given-name" />
+          <Campo name="nome" rotulo="Nome" required placeholder="Ex.: João" defaultValue={nome} autoComplete="given-name" />
           <Campo
             name="sobrenome"
             rotulo="Sobrenome"
             required={ehAdmin}
-            placeholder="da Silva"
+            placeholder="Ex.: da Silva"
             defaultValue={sobrenome}
             autoComplete="family-name"
             dica={ehAdmin ? "O pagamento da assinatura pede o nome completo." : undefined}

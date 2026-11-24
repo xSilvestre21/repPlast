@@ -509,7 +509,7 @@ function LinhaItem({
               />
             </form>
           </Celula>
-          <Celula data-area="un" data-rotulo="Unidade" className="text-tinta-2">
+          <Celula data-area="un" data-rotulo="Unid." className="text-tinta-2">
             {ROTULO_UNIDADE[item.unidade]}
           </Celula>
           {!semPreco && (
@@ -538,7 +538,7 @@ function LinhaItem({
           <Celula alinhamento="numero" data-area="qnt" data-rotulo="Quantidade">
             {escreverNumeroBr(item.quantidade, 0)}
           </Celula>
-          <Celula data-area="un" data-rotulo="Unidade" className="text-tinta-2">
+          <Celula data-area="un" data-rotulo="Unid." className="text-tinta-2">
             {ROTULO_UNIDADE[item.unidade]}
           </Celula>
           {!semPreco && (

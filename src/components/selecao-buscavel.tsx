@@ -71,6 +71,24 @@ type Posicao = { paraCima: boolean; altura: number };
  * fatia de si mesma na tela — sete produtos no DOM, um visível. Quem olha
  * conclui que o cliente só tem um produto, e nem percebe que dá para digitar.
  */
+/**
+ * O que foi digitado por cima do rótulo, em qualquer ponto dele: "Sem cliente"
+ * → "Sem clientecepe" dá "cepe", e "Sem clcepeiente" também. `null` quando não
+ * é só inserção (apagou um pedaço, ou não havia rótulo).
+ */
+function digitadoSobreORotulo(rotulo: string, texto: string): string | null {
+  if (!rotulo || texto.length <= rotulo.length) return null;
+
+  let inicio = 0;
+  while (inicio < rotulo.length && rotulo[inicio] === texto[inicio]) inicio++;
+  let fim = 0;
+  while (fim < rotulo.length - inicio && rotulo[rotulo.length - 1 - fim] === texto[texto.length - 1 - fim]) fim++;
+
+  // O rótulo inteiro continua lá, com o digitado no meio ou numa ponta.
+  if (inicio + fim !== rotulo.length) return null;
+  return texto.slice(inicio, texto.length - fim);
+}
+
 function medir(campo: HTMLInputElement, lado: LadoDaLista): Posicao {
   const caixa = campo.getBoundingClientRect();
   // A lista mora no formulário: numa janela modal, quem a corta é a borda da
@@ -333,7 +351,19 @@ export function SelecaoBuscavel({
           placeholder={placeholder ?? (livre ? "Escolha ou digite outro…" : "Escolha…")}
           value={filtro ?? rotuloSelecionado}
           onChange={(evento) => {
-            setFiltro(evento.target.value);
+            /*
+             * A primeira tecla depois de abrir é busca, nunca emenda no rótulo
+             * do escolhido. A seleção que garantia isso não é confiável: soltar
+             * o botão do mouse dentro do texto selecionado desfaz a seleção, e
+             * o quadro que a refazia nem sempre vinha antes da tecla — no Novo
+             * produto, "Sem cliente" + "cepe" virava "Sem clientecepe", "Nada
+             * encontrado". No modo livre o texto é o valor, e emendar vale.
+             */
+            const digitado =
+              !livre && filtro === null
+                ? (digitadoSobreORotulo(rotuloSelecionado, evento.target.value) ?? evento.target.value)
+                : evento.target.value;
+            setFiltro(digitado);
             setDestaque(livre ? -1 : 0);
             if (!aberto) setAberto(true);
             if (livre) {

@@ -77,7 +77,7 @@ export function usePagamentoComissao(inicial: string) {
           onChange={(e) => setDia(e.currentTarget.value)}
           numero="inteiro"
           autoComplete="off"
-          placeholder="30"
+          placeholder="Ex.: 30"
           className="w-36"
         />
       )}

@@ -196,7 +196,7 @@ export function CampoDocumento(props: PropsCampo) {
     <CampoMascarado
       inputMode="numeric"
       autoComplete="off"
-      placeholder="12.345.678/0001-95"
+      placeholder="Ex.: 12.345.678/0001-95"
       {...props}
       mascara={mascararDocumento}
     />
@@ -214,7 +214,7 @@ export function CampoDocumentoCobranca(props: PropsCampo) {
       autoCapitalize="characters"
       autoComplete="off"
       spellCheck={false}
-      placeholder="123.456.789-09"
+      placeholder="Ex.: 123.456.789-09"
       {...props}
       mascara={mascararDocumentoCobranca}
       conteudo={EH_LETRA_OU_DIGITO}
@@ -227,7 +227,7 @@ export function CampoTelefone(props: PropsCampo) {
     <CampoMascarado
       inputMode="tel"
       autoComplete="tel"
-      placeholder="(11) 3456-7890"
+      placeholder="Ex.: (11) 3456-7890"
       {...props}
       mascara={mascararTelefone}
     />
@@ -272,7 +272,7 @@ export function CampoAgencia(props: PropsCampo) {
       autoCapitalize="characters"
       autoComplete="off"
       spellCheck={false}
-      placeholder="1234"
+      placeholder="Ex.: 1234"
       {...props}
       mascara={mascararAgencia}
       conteudo={EH_DIGITO_OU_X}
@@ -287,7 +287,7 @@ export function CampoConta(props: PropsCampo) {
       autoCapitalize="characters"
       autoComplete="off"
       spellCheck={false}
-      placeholder="56789-0"
+      placeholder="Ex.: 56789-0"
       {...props}
       mascara={mascararConta}
       conteudo={EH_DIGITO_OU_X}
@@ -300,7 +300,7 @@ export function CampoCep(props: PropsCampo) {
     <CampoMascarado
       inputMode="numeric"
       autoComplete="postal-code"
-      placeholder="12345-678"
+      placeholder="Ex.: 12345-678"
       {...props}
       mascara={mascararCep}
     />

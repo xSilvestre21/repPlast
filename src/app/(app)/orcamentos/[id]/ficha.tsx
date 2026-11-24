@@ -87,14 +87,14 @@ export function FichaProposta({
             : "Em leitura. Para mexer em qualquer coisa, use Editar no alto da página."
       }
     >
-      <Formulario estado={estado} action={enviar} className="space-y-4">
+      <Formulario estado={estado} action={enviar} className={`space-y-4 ${editavel ? "" : "somente-leitura"}`}>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Campo
             name="attn"
             rotulo="Aos cuidados de"
             disabled={!editavel}
             dica="A pessoa no cliente. Sai abaixo do nome da empresa."
-            placeholder="Sr. João"
+            placeholder="Ex.: Sr. João"
             defaultValue={valores.attn}
           />
           <CampoData
@@ -108,7 +108,7 @@ export function FichaProposta({
             name="prazoPagamento"
             rotulo="Prazo de pagamento"
             disabled={!editavel}
-            placeholder="28/35/42"
+            placeholder="Ex.: 28/35/42"
             defaultValue={valores.prazoPagamento}
           />
           <Campo
@@ -135,7 +135,7 @@ export function FichaProposta({
             rows={6}
             disabled={!editavel}
             defaultValue={valores.observacoes}
-            placeholder={"ICMS: 18% (incluso no preço acima)\nFrete: CIF\nPrazo de entrega: 15 dias úteis"}
+            placeholder={"Ex.:\nICMS: 18% (incluso no preço acima)\nFrete: CIF\nPrazo de entrega: 15 dias úteis"}
           />
         </label>
 
@@ -246,7 +246,7 @@ export function DesfechoProposta({
             <Campo
               name="motivoRecusa"
               rotulo="Por que o cliente recusou?"
-              placeholder="Preço acima do concorrente, adiou a compra…"
+              placeholder="Ex.: Preço acima do concorrente, adiou a compra…"
               maxLength={LIMITE_DO_MOTIVO}
               autoFocus
               dica="Opcional. Fica visível na lista — é o que explica a proposta perdida meses depois."
@@ -368,7 +368,7 @@ export function DesfechoProposta({
               name="motivoRecusa"
               rotulo="Por que o cliente recusou?"
               defaultValue={motivoRecusa}
-              placeholder="Preço acima do concorrente, adiou a compra…"
+              placeholder="Ex.: Preço acima do concorrente, adiou a compra…"
               maxLength={LIMITE_DO_MOTIVO}
               dica="Fica visível na lista de orçamentos."
             />

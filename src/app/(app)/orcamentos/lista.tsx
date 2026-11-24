@@ -315,7 +315,7 @@ export function ListaOrcamentos({
                   }
                   detalhe={
                     <>
-                      {orcamento.fornecedor} · {orcamento.itens} item(ns) · {orcamento.data}
+                      {orcamento.fornecedor} · {orcamento.itens} {orcamento.itens === 1 ? "item" : "itens"} · {orcamento.data}
                       {orcamento.virouPedido && (
                         <>
                           {" · "}

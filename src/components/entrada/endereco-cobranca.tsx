@@ -69,7 +69,7 @@ export function EnderecoCobranca({ documento }: { documento: ReactNode }) {
           ref={numero}
           name="numero"
           rotulo="Número"
-          placeholder="505"
+          placeholder="Ex.: 505"
           // Não há código de autopreenchimento para o número; `address-line2`
           // é o do complemento, e poria "Apto 12" aqui.
           autoComplete="off"
@@ -79,11 +79,11 @@ export function EnderecoCobranca({ documento }: { documento: ReactNode }) {
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 items-start">
-        <Campo ref={bairro} name="bairro" rotulo="Bairro" placeholder="Centro" required />
+        <Campo ref={bairro} name="bairro" rotulo="Bairro" placeholder="Ex.: Centro" required />
         <Campo
           name="complemento"
           rotulo="Complemento (opcional)"
-          placeholder="Sala 3, bloco B"
+          placeholder="Ex.: Sala 3, bloco B"
           autoComplete="address-line2"
           maxLength={60}
         />

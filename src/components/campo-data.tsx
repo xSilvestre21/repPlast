@@ -387,7 +387,8 @@ export function CampoData({
             <span className="text-tinta-3"> · {distancia}</span>
           </span>
         ) : (
-          <span className="text-tinta-3">Escolher data</span>
+          // Travado, não há o que escolher: a ficha em leitura diz que está vazio.
+          <span className="text-tinta-3">{disabled ? "Sem data" : "Escolher data"}</span>
         )}
       </button>
 

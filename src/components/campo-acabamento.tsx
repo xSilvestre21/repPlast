@@ -92,7 +92,7 @@ export function CampoAcabamento({
               rotulo={rotulo}
               sufixo="R$"
               numero="decimal"
-              placeholder={exemplo}
+              placeholder={`Ex.: ${exemplo}`}
               value={valores[campo]}
               onChange={(e) => aoMudar(campo, e.target.value)}
             />

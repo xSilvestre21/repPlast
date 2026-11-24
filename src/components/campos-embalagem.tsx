@@ -78,7 +78,7 @@ export function MedidasEmbalagem({
             name={c.campo}
             rotulo={c.rotulo}
             sufixo={c.sufixo}
-            placeholder={c.exemplo}
+            placeholder={`Ex.: ${c.exemplo}`}
             required={c.obrigatorio}
             valores={valores}
             aoMudar={aoMudar}
@@ -97,7 +97,7 @@ export function MedidasEmbalagem({
         name="capacidade"
         rotulo={tipo.rotuloCapacidade?.rotulo ?? "Capacidade"}
         sufixo={unidades.length === 1 ? unidade : undefined}
-        placeholder={tipo.exemploCapacidade}
+        placeholder={tipo.exemploCapacidade && `Ex.: ${tipo.exemploCapacidade}`}
         required={!tipo.medidaOpcional}
         valores={valores}
         aoMudar={aoMudar}
@@ -192,7 +192,7 @@ export function CamposDaTampa({
 }) {
   return (
     <>
-      <CampoMedida name="diametroMm" rotulo="Diâmetro" sufixo="mm" placeholder="28" required valores={valores} aoMudar={aoMudar} />
+      <CampoMedida name="diametroMm" rotulo="Diâmetro" sufixo="mm" placeholder="Ex.: 28" required valores={valores} aoMudar={aoMudar} />
 
       <SelecaoBuscavel
         livre

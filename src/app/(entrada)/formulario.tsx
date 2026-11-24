@@ -182,8 +182,8 @@ export function FormularioCadastro({
         sobrenome nunca era pedido de verdade.
       */}
       <div className="grid gap-4 sm:grid-cols-2">
-        <Campo name="nome" rotulo="Nome" placeholder="João" autoComplete="given-name" required />
-        <Campo name="sobrenome" rotulo="Sobrenome" placeholder="da Silva" autoComplete="family-name" required />
+        <Campo name="nome" rotulo="Nome" placeholder="Ex.: João" autoComplete="given-name" required />
+        <Campo name="sobrenome" rotulo="Sobrenome" placeholder="Ex.: da Silva" autoComplete="family-name" required />
       </div>
       <Campo
         name="email"
@@ -195,7 +195,7 @@ export function FormularioCadastro({
       <CampoTelefone
         name="telefone"
         rotulo="Celular"
-        placeholder="(11) 91234-5678"
+        placeholder="Ex.: (11) 91234-5678"
         dica="Com DDD. O pagamento da assinatura pede um telefone de contato."
         required
       />

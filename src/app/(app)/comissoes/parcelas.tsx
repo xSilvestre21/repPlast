@@ -455,7 +455,7 @@ export function EditorParcelas({
                 dividir();
               }
             }}
-            placeholder="28/35/42"
+            placeholder="Ex.: 28/35/42"
             // "decimal", e não "numeric": o teclado numérico do iPhone não tem a
             // barra. Com este vem a vírgula, e "28,35,42" lê igual
             // (`lerPrazoEmDias` aceita qualquer separador).
@@ -542,7 +542,7 @@ export function EditorParcelas({
                   }}
                   numero="inteiro"
                   autoComplete="off"
-                  placeholder="3"
+                  placeholder="Ex.: 3"
                   className="basis-40 grow-0"
                 />
                 <CampoData

@@ -151,7 +151,7 @@ export function CancelarPedido({ acao }: { acao: AcaoDeStatus }) {
       <Campo
         name="motivoCancelamento"
         rotulo="Por que o pedido foi cancelado?"
-        placeholder="Cliente desistiu, indústria não entregou, erro de lançamento…"
+        placeholder="Ex.: Cliente desistiu, indústria não entregou, erro de lançamento…"
         maxLength={LIMITE_DO_MOTIVO}
         autoFocus
         dica="Opcional. Cancelar estorna a comissão — o pedido some da soma do mês e fica na lista como cancelado."
@@ -186,7 +186,7 @@ export function MotivoDoCancelamento({
         name="motivoCancelamento"
         rotulo="Por que o pedido foi cancelado?"
         defaultValue={motivo}
-        placeholder="Cliente desistiu, indústria não entregou, erro de lançamento…"
+        placeholder="Ex.: Cliente desistiu, indústria não entregou, erro de lançamento…"
         maxLength={LIMITE_DO_MOTIVO}
         dica="Fica visível na lista de pedidos e na apuração do mês."
       />

@@ -359,7 +359,7 @@ export function ListaProdutos({
                     }}
                     onFocus={() => setComFoco(medida.campo)}
                     onBlur={() => setComFoco(null)}
-                    placeholder={medida.exemplo}
+                    placeholder={`Ex.: ${medida.exemplo}`}
                     className={`${CLASSE_CONTROLE} numerico text-right pr-10`}
                   />
                   <span

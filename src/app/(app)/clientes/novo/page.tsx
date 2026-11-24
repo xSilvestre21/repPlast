@@ -1,5 +1,4 @@
-import { redirect } from "next/navigation";
-
+import { SoAdministrador } from "@/components/so-administrador";
 import { Cabecalho } from "@/components/ui";
 import { escopoAtual } from "@/lib/sessao";
 
@@ -20,8 +19,15 @@ export default async function PaginaNovoCliente({ searchParams }: PageProps<"/cl
    */
   const escopo = await escopoAtual();
   const { organizacaoId, db } = escopo;
-  // Cadastro é do administrador; o preposto que chega por link volta à lista.
-  if (!escopo.ehAdmin) redirect("/clientes");
+  // Cadastro é do administrador; o preposto que chega por link fica sabendo.
+  if (!escopo.ehAdmin) {
+    return (
+      <SoAdministrador
+        oQue="Cadastrar cliente novo é com o administrador do escritório. Os clientes que você atende estão em Clientes."
+        voltar={{ href: "/clientes", rotulo: "Ver os seus clientes" }}
+      />
+    );
+  }
   const proposta =
     typeof orcamentoId === "string"
       ? await db.orcamento.findFirst({

@@ -271,11 +271,11 @@ export function ListaFornecedores({
                 }
                 detalhe={
                   <>
-                    <span className="numerico">{f.produtos}</span> produto(s)
+                    <span className="numerico">{f.produtos}</span> {f.produtos === 1 ? "produto" : "produtos"}
                     {f.aditivos > 0 && (
                       <>
                         {" · "}
-                        <span className="numerico">{f.aditivos}</span> aditivo(s)
+                        <span className="numerico">{f.aditivos}</span> {f.aditivos === 1 ? "aditivo" : "aditivos"}
                       </>
                     )}
                   </>

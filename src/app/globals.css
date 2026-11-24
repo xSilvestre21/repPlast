@@ -1042,8 +1042,12 @@ dialog:focus-visible {
    *
    *     Cód. indústria   Cód. cliente          [Remover]
    *     77x150x0,05 SF 09 PEAD C/ DESLIZANTE
-   *     Quantidade       Unidade       Milheiro
+   *     Quantidade       Unid.  Milheiro
    *     Total s/ IPI     IPI           Total
+   *
+   * A unidade ("MIL", "KG") ocupa uma coluna só, e o preço, três: com duas,
+   * o preço de até 6 casas ("2.398,99776") não cabia na caixa num celular de
+   * 390 px. Por isso o rótulo dela, no celular, é "Unid.".
    *
    * Na amostra, sem preço, as faixas de valor ficam vazias e somem.
    */
@@ -1051,7 +1055,7 @@ dialog:focus-visible {
     grid-template-areas:
       "codforn codforn codcli codcli acao acao"
       "descricao descricao descricao descricao descricao descricao"
-      "qnt qnt un un preco preco"
+      "qnt qnt un preco preco preco"
       "totsemipi totsemipi ipi ipi total total";
   }
   .tabela-itens [data-area="codforn"] { grid-area: codforn; }
@@ -1062,6 +1066,74 @@ dialog:focus-visible {
   .tabela-itens [data-area="preco"] { grid-area: preco; }
   .tabela-itens [data-area="totsemipi"] { grid-area: totsemipi; }
   .tabela-itens [data-area="ipi"] { grid-area: ipi; }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Ficha em leitura                                                           */
+/* -------------------------------------------------------------------------- */
+
+/*
+ * O pedido enviado ou cancelado e a proposta em leitura: os campos continuam
+ * no lugar, com o mesmo rótulo e a mesma grade, mas viram texto. Eram caixas
+ * cinza com a letra apagada, a setinha da lista e o calendário, e não dava
+ * para saber que não se podia mexer, nem ler direito o que estava escrito.
+ *
+ * Sem o exemplo em cinza também: no campo vazio, "Ex.: 28/35/42" parecia o
+ * valor do pedido.
+ */
+.somente-leitura :is(input, select, textarea, button[aria-haspopup]):disabled {
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
+  padding-inline: 0;
+  opacity: 1;
+  cursor: default;
+  resize: none;
+}
+
+/* A letra cheia: o Safari pinta o desabilitado pela cor de preenchimento. */
+.somente-leitura :is(input, select, textarea):disabled {
+  color: var(--tinta);
+  -webkit-text-fill-color: var(--tinta);
+}
+
+/*
+ * O texto inteiro: sem a borda, ninguém via que a caixa de 5 linhas rolava, e
+ * as observações longas saíam cortadas no celular.
+ */
+.somente-leitura textarea:disabled {
+  field-sizing: content;
+}
+
+.somente-leitura :is(input, textarea):disabled::placeholder {
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+
+/* O ícone do calendário e o da hora: quem não abre nada não tem o que indicar. */
+.somente-leitura button[aria-haspopup]:disabled > svg {
+  display: none;
+}
+
+/* O "%" logo depois do número, e não na ponta de uma caixa que não aparece mais. */
+/* Pela linha do texto: pelo centro, o "%" menor ficava acima do número. */
+.somente-leitura .relative:has(> input:disabled + [data-sufixo]) {
+  display: flex;
+  align-items: baseline;
+  gap: 0.25rem;
+}
+
+.somente-leitura .relative > input:disabled:has(+ [data-sufixo]) {
+  width: auto;
+  min-width: 1ch;
+  field-sizing: content;
+  padding-right: 0;
+}
+
+/* `0 0`, e não `none`: com `none` a build descartava a linha, e o "%" subia. */
+.somente-leitura .relative > input:disabled + [data-sufixo] {
+  position: static;
+  translate: 0 0;
 }
 
 /* -------------------------------------------------------------------------- */

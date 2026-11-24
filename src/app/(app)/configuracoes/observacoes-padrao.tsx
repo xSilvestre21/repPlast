@@ -29,12 +29,16 @@ export function FormObservacoesPadrao({
       descricao="Entra preenchido em todo orçamento novo que você criar. Dá para editar em cada proposta, sem afetar este padrão."
     >
       <Formulario estado={estado} action={enviar} className="space-y-4">
-        <AreaTexto
-          name="observacoesPadrao"
-          rows={6}
-          defaultValue={valor}
-          placeholder={"ICMS: 18% (incluso no preço acima)\nFrete: CIF\nPrazo de entrega: 15 dias úteis"}
-        />
+        {/* O título do cartão diz o que é a caixa só para quem vê. */}
+        <label className="block">
+          <span className="sr-only">Condições padrão do orçamento</span>
+          <AreaTexto
+            name="observacoesPadrao"
+            rows={6}
+            defaultValue={valor}
+            placeholder={"Ex.:\nICMS: 18% (incluso no preço acima)\nFrete: CIF\nPrazo de entrega: 15 dias úteis"}
+          />
+        </label>
 
         <ErroGeral />
 

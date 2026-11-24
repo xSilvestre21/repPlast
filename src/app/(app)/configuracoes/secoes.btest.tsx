@@ -89,6 +89,41 @@ describe("busca em Configurações", () => {
     await expect.element(page.getByText("Cartão da senha")).toBeVisible();
   });
 
+  /*
+   * O caso da varredura: rolando, o índice marcava "Escritório" com a tela já
+   * quase toda em E-mail — a seção só mudava quando o começo dela chegava a
+   * 96 px do topo.
+   */
+  test("ao rolar, o índice marca a seção que ocupa a maior parte da tela", async () => {
+    const alta = (id: string, titulo: string) => (
+      <SecaoConfiguracao id={id} titulo={titulo}>
+        <ItemConfiguracao busca="">
+          <div style={{ height: 1200 }}>{titulo}</div>
+        </ItemConfiguracao>
+      </SecaoConfiguracao>
+    );
+    await render(
+      <SecoesConfiguracao
+        secoes={[
+          { id: "escritorio", titulo: "Escritório", icone: "escritorio" },
+          { id: "email", titulo: "E-mail", icone: "email" },
+        ]}
+      >
+        {alta("escritorio", "Escritório")}
+        {alta("email", "E-mail")}
+      </SecoesConfiguracao>,
+    );
+
+    // O começo do E-mail a 200 px do topo: o resto da tela é dele.
+    const email = document.getElementById("email")!;
+    window.scrollBy(0, email.getBoundingClientRect().top - 200);
+
+    await expect
+      .element(page.getByRole("link", { name: "E-mail" }))
+      .toHaveAttribute("aria-current", "location");
+    window.scrollTo(0, 0);
+  });
+
   test("compara pelo começo das palavras, e o hífen não conta", () => {
     // "email" acha "e-mail", e o contrário também.
     expect(bateComBusca("Mensagem padrão do e-mail do pedido", "email")).toBe(true);

@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { Users } from "lucide-react";
 
 import { Pagina } from "@/components/pagina";
+import { SoAdministrador } from "@/components/so-administrador";
 import { Cabecalho } from "@/components/ui";
 import { nomeCompleto } from "@/lib/nome-usuario";
 import { escopoAtual } from "@/lib/sessao";
@@ -22,7 +23,15 @@ export default async function PaginaClientesDoPreposto({
   const { organizacaoId, db, ehAdmin, plano } = await escopoAtual();
 
   // O mesmo porteiro da ficha: preposto não administra preposto.
-  if (!ehAdmin || plano !== "PLUS") notFound();
+  if (!ehAdmin) {
+    return (
+      <SoAdministrador
+        oQue="Cuidar da equipe de prepostos — acesso, comissão e clientes de cada um — é com o administrador do escritório. A sua comissão está em Comissões."
+        voltar={{ href: "/comissoes", rotulo: "Ver a sua comissão" }}
+      />
+    );
+  }
+  if (plano !== "PLUS") notFound();
 
   const [preposto, clientes] = await Promise.all([
     db.usuario.findFirst({
