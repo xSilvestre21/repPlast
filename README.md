@@ -359,8 +359,9 @@ com o Asaas sandbox.
    alerta. Região `sa-east-1` em tudo.
 2. **Domínio**: registrado no Registro.br, com a zona no Route 53 (os NS do Route 53 no
    Registro.br).
-3. **Banco** (Lightsail → Databases): PostgreSQL, a versão mais nova oferecida, **modo privado**,
-   backup automático ligado. Crie os bancos `repplast` e `repplast_ensaio`.
+3. **Banco** (Lightsail → Databases): PostgreSQL **17**, a versão do PC e do cliente do `backup.sh`
+   (que não copia um servidor mais novo que ele), **modo privado**, backup automático ligado. Crie
+   os bancos `repplast` e `repplast_ensaio`.
 4. **Instância** (Lightsail → Instances): Ubuntu 24.04, 2 GB, IP estático, firewall só 22, 80 e
    443 (SSH só por chave). Nela: Docker com o plugin compose, AWS CLI, 2 GB de swap,
    `unattended-upgrades`, e a pasta `/opt/repplast` com:
@@ -369,8 +370,9 @@ com o Asaas sandbox.
      `EMAIL_CERTIFICADO=`;
    - `rds-global-bundle.pem` (a CA da AWS, para o backup) e `backup.env`, se for usar o backup.
 5. **ECR**: o repositório `repplast`, com regra de guardar as 20 últimas imagens. Um papel IAM
-   para o GitHub Actions por OIDC (push nesse repositório) e um usuário IAM só de leitura dele
-   para a instância (`aws configure` lá).
+   para o GitHub Actions por OIDC (push nesse repositório; a condição `sub` da confiança, com os
+   ids do GitHub, está no topo de `deploy.yml`) e um usuário IAM só de leitura dele para a
+   instância (`aws configure` lá).
 6. **Amazon SES**: o domínio verificado (DKIM publicado no Route 53), SPF e DMARC, e o pedido de
    **saída do sandbox**. As credenciais SMTP do SES vão para `SISTEMA_SMTP_*`
    (`email-smtp.sa-east-1.amazonaws.com`, porta 587).

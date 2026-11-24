@@ -13,6 +13,9 @@
 #            NEXT_PUBLIC_SENTRY_DSN, SENTRY_ORG, SENTRY_PROJECT
 #   secrets do ambiente `producao` (Settings → Environments):
 #            LIGHTSAIL_SSH_KEY, SENTRY_AUTH_TOKEN
+#   no papel da AWS, a condição `sub` da confiança, com os ids (o GitHub os inclui
+#   em todo repositório criado depois de 15/07/2026; sem eles a AWS recusa):
+#            repo:xSilvestre21@140441036/repPlast@1364832984:environment:producao
 # Para exigir aprovação antes de cada deploy: "Required reviewers" no ambiente.
 
 name: Deploy
@@ -37,9 +40,15 @@ jobs:
   publicar:
     # Sem a AWS montada (as `vars` do ambiente vazias), não tenta: o push na
     # main não fica vermelho até a produção existir.
+    #
+    # E só depois do CI de um PUSH. O CI também roda em pull request, e o
+    # `branches: [main]` acima olha só o nome da branch: um pull request vindo
+    # da `main` de uma cópia (fork) do repositório, que é público, passaria por
+    # ele, e este job montaria o código do fork com os segredos da produção.
     if: >-
       vars.AWS_ROLE_ARN != '' &&
-      (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success')
+      (github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success'))
     runs-on: ubuntu-latest
     environment: producao
     timeout-minutes: 30
