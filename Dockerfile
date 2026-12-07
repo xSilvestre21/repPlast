@@ -71,6 +71,10 @@ ENV NODE_ENV=production \
     TZ=America/Sao_Paulo \
     NODE_EXTRA_CA_CERTS=/app/certificados/rds-global-bundle.pem
 
+# A pasta antes do ADD: criada por ele, ela herda o `--chmod=644` — sem o `x`,
+# o usuário `node` não entra nela, o Node ignora o NODE_EXTRA_CA_CERTS e o banco
+# cai no "self-signed certificate". O migrador roda como root e não sentia.
+RUN mkdir -m 755 /app/certificados
 ADD --chmod=644 https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem /app/certificados/rds-global-bundle.pem
 
 COPY --from=build --chown=node:node /app/.next/standalone ./

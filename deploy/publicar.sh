@@ -31,6 +31,11 @@ definir() {
 aws ecr get-login-password --region sa-east-1 \
   | docker login --username AWS --password-stdin "${REPOSITORIO%%/*}"
 
+# No primeiro deploy o .env ainda não tem IMAGEM, e o Compose recusa o arquivo
+# inteiro (o `:?` do compose.yaml vale para todos os serviços, até no `run
+# migrar`). Sem versão no ar, não há o que preservar: a nova entra já.
+[ -n "$ANTERIOR" ] || definir IMAGEM "$REPOSITORIO:$COMMIT"
+
 # As migrations primeiro: se falharem, o .env ainda aponta para a versão que
 # está no ar, e nada muda.
 definir IMAGEM_MIGRADOR "$REPOSITORIO:$COMMIT-migrador"
