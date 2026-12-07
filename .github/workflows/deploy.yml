@@ -106,6 +106,6 @@ jobs:
           chmod 600 ~/.ssh/deploy
           # A chave da instância conferida, não aceita às cegas.
           printf '%s %s\n' "$HOST" "$HOST_KEY" > ~/.ssh/known_hosts
-          scp -i ~/.ssh/deploy deploy/compose.yaml deploy/Caddyfile deploy/publicar.sh deploy/backup.sh \
+          scp -i ~/.ssh/deploy deploy/compose.yaml deploy/Caddyfile deploy/publicar.sh deploy/backup.sh deploy/escritorios.sh \
             "ubuntu@$HOST:/opt/repplast/"
           ssh -i ~/.ssh/deploy "ubuntu@$HOST" "sh /opt/repplast/publicar.sh $COMMIT"

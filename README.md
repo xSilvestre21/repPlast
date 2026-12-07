@@ -464,6 +464,20 @@ SELECT set_config('app.bypass_rls', 'on', false);
 UPDATE organizacao SET "semCobranca" = true WHERE nome = 'Nome do escritório';
 ```
 
+### Ver os escritórios
+
+Não há tela para isso no sistema: a lista sai de um comando na instância — o dono do banco
+com o escape do RLS, numa sessão somente leitura (`deploy/escritorios.sh`, que o deploy
+copia). Do PC:
+
+```
+ssh -i $HOME\.ssh\repplast.pem ubuntu@<IP fixo> sh /opt/repplast/escritorios.sh
+```
+
+Cada escritório com plano, situação (ativa, em teste grátis, aguardando pagamento, em atraso,
+cancelada), marca de sem cobrança, cadastro, primeira cobrança do teste, usuários ativos, pedidos e
+o último pedido; e um resumo no fim. Datas no horário de Brasília.
+
 ### Publicar e voltar
 
 O push na `main` publica sozinho, depois do CI. À mão, na instância:
