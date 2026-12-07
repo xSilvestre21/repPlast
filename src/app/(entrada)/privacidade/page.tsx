@@ -169,12 +169,12 @@ export default function PaginaPrivacidade() {
       <Clausula numero={5} titulo="Dados fora do Brasil">
         <p>
           Os dados do sistema ficam no Brasil, na região de São Paulo da AWS.
-          Saem do país só: o registro de erros do Sentry, sem e-mail, CPF ou
-          CNPJ, que são mascarados antes do envio; as mensagens que você manda
-          ao suporte por e-mail, guardadas pelo Zoho Mail nos Estados Unidos; e
-          as conversas com o suporte pelo WhatsApp, que passam pelos servidores
-          da Meta, fora do Brasil. Em todos os casos, com as garantias que a
-          LGPD exige para isso (art. 33).
+          Saem do país só: o registro de erros do Sentry, guardado nos Estados
+          Unidos e sem e-mail, CPF ou CNPJ, que são mascarados antes do envio;
+          as mensagens que você manda ao suporte por e-mail, guardadas pelo Zoho
+          Mail nos Estados Unidos; e as conversas com o suporte pelo WhatsApp,
+          que passam pelos servidores da Meta, fora do Brasil. Em todos os
+          casos, com as garantias que a LGPD exige para isso (art. 33).
         </p>
       </Clausula>
 
