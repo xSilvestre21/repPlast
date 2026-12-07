@@ -42,8 +42,11 @@ SELECT
     WHEN o.assinatura = 'ATIVA' THEN 'ativa'
     WHEN o.assinatura = 'AGUARDANDO_PAGAMENTO' THEN 'aguardando pagamento'
     WHEN o.assinatura = 'ATRASADA' THEN 'em atraso'
+    -- O último dia em que entra, como a tela mostra (`ultimoDiaDeAcesso`): o
+    -- `acessoAte` é a meia-noite do vencimento, e o dia de uso é a véspera.
     WHEN o."acessoAte" > agora.utc THEN
-      'cancelada, entra até ' || to_char(o."acessoAte" AT TIME ZONE 'UTC' AT TIME ZONE 'America/Sao_Paulo', 'DD/MM')
+      'cancelada, entra até ' ||
+      to_char((o."acessoAte" - interval '1 millisecond') AT TIME ZONE 'UTC' AT TIME ZONE 'America/Sao_Paulo', 'DD/MM')
     ELSE 'cancelada'
   END AS "Situação",
   CASE WHEN o."semCobranca" THEN 'sim' ELSE '' END AS "Sem cobrança",
