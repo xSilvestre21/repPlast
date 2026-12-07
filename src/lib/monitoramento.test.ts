@@ -28,6 +28,34 @@ describe("filtrarEvento", () => {
     ).toBeNull();
   });
 
+  it("descarta a recusa prevista: a página sem login que o layout já mandou para /entrar", () => {
+    const sessaoExpirada = {
+      transaction: "GET /",
+      request: { method: "GET", url: "https://repplast.com.br/" },
+      exception: {
+        values: [{ type: "ErroParaUsuario", value: "Sua sessão expirou. Abra o sistema em outra aba…" }],
+      },
+    };
+    expect(filtrarEvento(sessaoExpirada)).toBeNull();
+    expect(
+      filtrarEvento({ exception: { values: [{ type: "ErroDeCampo", value: "Informe o e-mail." }] } }),
+    ).toBeNull();
+  });
+
+  it("manda o defeito de verdade, mesmo quando a causa dele é uma recusa", () => {
+    const defeito = {
+      exception: {
+        values: [
+          { type: "ErroParaUsuario", value: "Sua sessão expirou…" },
+          { type: "TypeError", value: "Cannot read properties of undefined (reading 'id')" },
+        ],
+      },
+    };
+    expect(filtrarEvento(defeito)).toEqual(defeito);
+    expect(filtrarEvento({ exception: { values: [{ type: "Error", value: "falhou" }] } })).not.toBeNull();
+    expect(filtrarEvento({ message: "sem exceção nenhuma" })).not.toBeNull();
+  });
+
   it("mascara em qualquer nível, sem perder o resto do evento", () => {
     const evento = {
       level: "error",

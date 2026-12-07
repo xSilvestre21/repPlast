@@ -7,6 +7,13 @@
  *   - descartar o que não é erro do sistema: o `MaxListenersExceededWarning`
  *     que o túnel `/monitoramento` escreve a cada envio num `next start`
  *     próprio (fora do Vercel). Capturado, ele virava um "erro" por erro;
+ *   - descartar a recusa prevista (`ErroParaUsuario`, `ErroDeCampo`): é a
+ *     frase feita para a tela, não defeito. A ação a devolve como estado e ela
+ *     nem chega aqui; chega quando a página a lança. O caso de todo dia: quem
+ *     abre uma tela sem login. O layout manda para `/entrar`, mas o Next monta
+ *     a página ao mesmo tempo, e o `escopoAtual()` dela lança "Sua sessão
+ *     expirou". Robôs varrendo o domínio geravam dezenas por hora, gastando a
+ *     cota do Sentry;
  *   - mascarar dado pessoal. Todo `console.error` do servidor vai para lá, e
  *     alguns levam o que a pessoa digitou — o erro do Prisma repete os
  *     argumentos da consulta; a recusa do Asaas, o corpo da resposta. E-mail,
@@ -17,6 +24,20 @@
  */
 
 const DESCARTAR = ["MaxListenersExceededWarning"];
+
+/** O `name` que as duas classes de `erro-formulario.ts` fixam — sobrevive ao build. */
+const RECUSAS = ["ErroParaUsuario", "ErroDeCampo"];
+
+/**
+ * O erro principal do evento é uma recusa prevista? O Sentry põe a causa mais
+ * interna primeiro e o erro lançado por último: só esse conta, para um defeito
+ * de verdade que tenha uma recusa como causa continuar chegando.
+ */
+function ehRecusa(evento: object): boolean {
+  const valores = (evento as { exception?: { values?: { type?: string }[] } }).exception?.values;
+  const tipo = valores?.[valores.length - 1]?.type;
+  return tipo !== undefined && RECUSAS.includes(tipo);
+}
 
 const MASCARAS: [RegExp, string][] = [
   [/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, "[e-mail]"],
@@ -44,6 +65,8 @@ function mascararTudo(valor: unknown, vistos: WeakSet<object>): unknown {
 
 /** O `beforeSend`: o evento limpo, ou `null` para não enviar. */
 export function filtrarEvento<T extends object>(evento: T): T | null {
+  if (ehRecusa(evento)) return null;
+
   let texto: string;
   try {
     texto = JSON.stringify(evento);
