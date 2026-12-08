@@ -26,6 +26,20 @@ export function assinaturaLiberada(
 }
 
 /**
+ * Para onde vai quem está numa tela do sistema e não pode mais estar lá:
+ * `/entrar` sem sessão, `/assinatura` sem a assinatura em dia, e `null` quando
+ * pode ficar. É a mesma escolha do layout de `(app)`, para a tela de erro
+ * (`api/sessao`, GET) — ver o porquê em `app/(app)/error.tsx`.
+ */
+export function destinoSemAcesso(
+  sessao: { assinatura: SituacaoAssinatura; acessoAte: Date | null } | null,
+  agora: Date = new Date(),
+): "/entrar" | "/assinatura" | null {
+  if (!sessao) return "/entrar";
+  return assinaturaLiberada(sessao, agora) ? null : "/assinatura";
+}
+
+/**
  * O fim do período pago: a meia-noite (de Brasília) do dia do próximo
  * vencimento, que é quando o Asaas cobraria de novo. `vencimento` vem do
  * Asaas como "2026-12-03". O Brasil não tem horário de verão desde 2019, então

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { assinaturaLiberada, fimDoPeriodoPago, ultimoDiaDeAcesso } from "./acesso-assinatura";
+import { assinaturaLiberada, destinoSemAcesso, fimDoPeriodoPago, ultimoDiaDeAcesso } from "./acesso-assinatura";
 
 const agora = new Date("2026-11-03T15:00:00Z");
 const daqui = (dias: number) => new Date(agora.getTime() + dias * 24 * 60 * 60 * 1000);
@@ -24,6 +24,23 @@ describe("assinaturaLiberada", () => {
   it("atraso e pagamento pendente não usam — nem com uma data antiga esquecida", () => {
     expect(assinaturaLiberada({ assinatura: "ATRASADA", acessoAte: daqui(10) }, agora)).toBe(false);
     expect(assinaturaLiberada({ assinatura: "AGUARDANDO_PAGAMENTO", acessoAte: daqui(10) }, agora)).toBe(false);
+  });
+});
+
+describe("destinoSemAcesso", () => {
+  it("sem sessão vai para o login", () => {
+    expect(destinoSemAcesso(null, agora)).toBe("/entrar");
+  });
+
+  it("com a assinatura em dia fica onde está", () => {
+    expect(destinoSemAcesso({ assinatura: "ATIVA", acessoAte: null }, agora)).toBeNull();
+    expect(destinoSemAcesso({ assinatura: "CANCELADA", acessoAte: daqui(3) }, agora)).toBeNull();
+  });
+
+  it("o mês pago que acabou com a guia aberta, o atraso e o pagamento pendente vão para a assinatura", () => {
+    expect(destinoSemAcesso({ assinatura: "CANCELADA", acessoAte: daqui(-1) }, agora)).toBe("/assinatura");
+    expect(destinoSemAcesso({ assinatura: "ATRASADA", acessoAte: null }, agora)).toBe("/assinatura");
+    expect(destinoSemAcesso({ assinatura: "AGUARDANDO_PAGAMENTO", acessoAte: null }, agora)).toBe("/assinatura");
   });
 });
 
