@@ -20,6 +20,7 @@ import {
   Layers,
   Mail,
   MessageCircle,
+  ReceiptText,
   Route,
   Scissors,
   Search,
@@ -44,6 +45,7 @@ import { Comissoes, Rateio } from "./temas/comissoes";
 import { Erros } from "./temas/erros";
 import { Faturamento } from "./temas/faturamento";
 import { Parcelamento } from "./temas/parcelamento";
+import { NotaFiscal } from "./temas/nota-fiscal";
 import { Plano } from "./temas/plano";
 import { SenhaDeApp } from "./temas/senha-de-app";
 import { Tabelas } from "./temas/tabelas";
@@ -61,6 +63,7 @@ const APARENCIA: Record<IdTema, { icone: LucideIcon; tom: TomPlaca }> = {
   rateio: { icone: Users, tom: "menta" },
   erros: { icone: CircleHelp, tom: "pessego" },
   plano: { icone: WalletCards, tom: "sol" },
+  "nota-fiscal": { icone: ReceiptText, tom: "lilas" },
 };
 
 function conteudo(id: IdTema, ehAdmin: boolean): ReactNode {
@@ -83,6 +86,8 @@ function conteudo(id: IdTema, ehAdmin: boolean): ReactNode {
       return <Erros ehAdmin={ehAdmin} />;
     case "plano":
       return <Plano />;
+    case "nota-fiscal":
+      return <NotaFiscal />;
   }
 }
 

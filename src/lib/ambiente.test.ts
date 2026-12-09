@@ -95,6 +95,50 @@ describe("o SMTP do sistema", () => {
   });
 });
 
+describe("a nota fiscal (Nuvem Fiscal)", () => {
+  const NOTA = {
+    NUVEM_FISCAL_URL: "https://api.nuvemfiscal.com.br",
+    NUVEM_FISCAL_CLIENT_ID: "id",
+    NUVEM_FISCAL_CLIENT_SECRET: "segredo",
+    NUVEM_FISCAL_AMBIENTE: "producao",
+  };
+
+  it("é opcional: sem nenhuma, e com as quatro, nenhum problema", () => {
+    expect(problemasDoAmbiente(COMPLETO)).toEqual([]);
+    expect(problemasDoAmbiente({ ...COMPLETO, ...NOTA })).toEqual([]);
+  });
+
+  it("com só algumas, aponta as que faltam", () => {
+    expect(problemasDoAmbiente({ ...COMPLETO, NUVEM_FISCAL_URL: NOTA.NUVEM_FISCAL_URL })).toEqual([
+      expect.stringMatching(/^NUVEM_FISCAL_CLIENT_ID: ausente/),
+      expect.stringMatching(/^NUVEM_FISCAL_CLIENT_SECRET: ausente/),
+      expect.stringMatching(/^NUVEM_FISCAL_AMBIENTE: ausente/),
+    ]);
+  });
+
+  it("URL sem https e ambiente com outro nome", () => {
+    expect(
+      problemasDoAmbiente({
+        ...COMPLETO,
+        ...NOTA,
+        NUVEM_FISCAL_URL: "http://api.nuvemfiscal.com.br",
+        NUVEM_FISCAL_AMBIENTE: "sandbox",
+      }),
+    ).toEqual([
+      expect.stringMatching(/^NUVEM_FISCAL_URL: precisa começar com https/),
+      expect.stringMatching(/^NUVEM_FISCAL_AMBIENTE: precisa ser/),
+    ]);
+  });
+
+  it("o modo simulado não sobe na produção, nem com as outras três", () => {
+    for (const nota of [{ NUVEM_FISCAL_AMBIENTE: "simulado" }, { ...NOTA, NUVEM_FISCAL_AMBIENTE: "simulado" }]) {
+      expect(problemasDoAmbiente({ ...COMPLETO, ...nota })).toEqual([
+        expect.stringMatching(/^NUVEM_FISCAL_AMBIENTE: "simulado" é só para o PC/),
+      ]);
+    }
+  });
+});
+
 describe("problemaNoFuso", () => {
   it("Brasília: nenhum", () => {
     expect(problemaNoFuso(FUSO_DO_SISTEMA)).toBeNull();

@@ -108,6 +108,42 @@ export function problemasDoAmbiente(ambiente: Record<string, string | undefined>
   if (rotina && [ambiente.ASAAS_WEBHOOK_TOKEN, ambiente.ASAAS_API_KEY, ambiente.SESSAO_SECRET].some((v) => v?.trim() === rotina)) {
     problemas.push("ROTINA_TOKEN: igual a outro segredo — gere um só para a rotina (openssl rand -hex 32)");
   }
+  problemas.push(...problemasDaNotaFiscal(ambiente));
+  return problemas;
+}
+
+const VARIAVEIS_DA_NOTA = [
+  "NUVEM_FISCAL_URL",
+  "NUVEM_FISCAL_CLIENT_ID",
+  "NUVEM_FISCAL_CLIENT_SECRET",
+  "NUVEM_FISCAL_AMBIENTE",
+] as const;
+
+/**
+ * A emissão de nota fiscal (`lib/nuvem-fiscal.ts`) é opcional: sem nenhuma das
+ * quatro variáveis, o servidor sobe e a tela diz que a emissão está desligada.
+ * Com só algumas, é engano de quem configurou — e a falta só apareceria na
+ * primeira nota de alguém.
+ */
+function problemasDaNotaFiscal(ambiente: Record<string, string | undefined>): string[] {
+  // O simulador (`lib/nuvem-fiscal-simulado.ts`) é para clicar na tela no PC.
+  if (ambiente.NUVEM_FISCAL_AMBIENTE?.trim() === "simulado") {
+    return ['NUVEM_FISCAL_AMBIENTE: "simulado" é só para o PC — na produção, "homologacao" ou "producao"'];
+  }
+  const presentes = VARIAVEIS_DA_NOTA.filter((nome) => ambiente[nome]?.trim());
+  if (presentes.length === 0) return [];
+
+  const problemas = VARIAVEIS_DA_NOTA.filter((nome) => !presentes.includes(nome)).map(
+    (nome) => `${nome}: ausente — a emissão de nota fiscal precisa das quatro NUVEM_FISCAL_* (ou de nenhuma)`,
+  );
+  const url = ambiente.NUVEM_FISCAL_URL?.trim();
+  if (url && !url.startsWith("https://")) {
+    problemas.push("NUVEM_FISCAL_URL: precisa começar com https:// (ex.: https://api.nuvemfiscal.com.br)");
+  }
+  const qual = ambiente.NUVEM_FISCAL_AMBIENTE?.trim();
+  if (qual && qual !== "homologacao" && qual !== "producao") {
+    problemas.push('NUVEM_FISCAL_AMBIENTE: precisa ser "homologacao" ou "producao"');
+  }
   return problemas;
 }
 

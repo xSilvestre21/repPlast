@@ -18,6 +18,11 @@ export type EnderecoDoCep = {
   bairro: string;
   cidade: string;
   uf: string;
+  /**
+   * O código do município no IBGE ("3550308"). A nota fiscal de serviço pede o
+   * município por ele, e não pelo nome.
+   */
+  ibge: string;
 };
 
 export type ResultadoCep = EnderecoDoCep | "inexistente" | null;
@@ -43,6 +48,7 @@ export async function consultarCep(cep: string): Promise<ResultadoCep> {
       bairro: string;
       localidade: string;
       uf: string;
+      ibge: string;
     }>;
     if (dados.erro) return "inexistente";
 
@@ -51,6 +57,7 @@ export async function consultarCep(cep: string): Promise<ResultadoCep> {
       bairro: dados.bairro ?? "",
       cidade: dados.localidade ?? "",
       uf: dados.uf ?? "",
+      ibge: dados.ibge ?? "",
     };
   } catch {
     return null;

@@ -17,6 +17,12 @@ import { situacaoDoNome } from "@/lib/nome-escritorio";
 import { nomeCompleto } from "@/lib/nome-usuario";
 import { trocaPendente } from "@/lib/troca-email";
 import { emTesteGratis, escreverDia, ultimoDiaGratis } from "@/lib/teste-gratis";
+import { avisoDoAmbienteFiscal, notaFiscalConfigurada } from "@/lib/nuvem-fiscal";
+import { ehPlanoFornecedor } from "@/lib/planos";
+import { mascararCep, mascararDocumento } from "@/lib/mascara";
+
+import { enviarCertificadoFiscal, salvarConfiguracaoFiscal } from "../notas-fiscais/acoes";
+import { SecaoNotaFiscal } from "./nota-fiscal";
 
 import {
   alternarReduzirAnimacoes,
@@ -85,12 +91,29 @@ export default async function PaginaConfiguracoes({ searchParams }: PageProps<"/
     ehAdmin
       ? db.organizacao.findUnique({
           where: { id: organizacaoId },
-          select: { plano: true, asaasAssinaturaId: true, assinatura: true, acessoAte: true, testeAte: true },
+          select: {
+            plano: true,
+            asaasAssinaturaId: true,
+            assinatura: true,
+            acessoAte: true,
+            testeAte: true,
+            cobrancaDocumento: true,
+            cobrancaCep: true,
+            cobrancaEndereco: true,
+            cobrancaNumero: true,
+            cobrancaBairro: true,
+            cobrancaComplemento: true,
+            configuracaoFiscal: true,
+          },
         })
       : null,
     ehAdmin ? db.usuario.count({ where: { organizacaoId, papel: "REPRESENTANTE", ativo: true } }) : 0,
     trocaPendente(usuarioId),
   ]);
+
+  const ligada = notaFiscalConfigurada();
+  const fiscal = organizacao?.configuracaoFiscal ?? null;
+  const DATA = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo" });
 
   const secoes: SecaoDoIndice[] = [
     { id: "perfil", titulo: "Perfil", icone: "perfil" },
@@ -181,6 +204,38 @@ export default async function PaginaConfiguracoes({ searchParams }: PageProps<"/
                 cancelar={cancelarAssinatura}
               />
             </ItemConfiguracao>
+
+            {/* A nota de comissão não existe no plano Fornecedor (lá quem paga é o cliente), nem no
+                servidor sem o Nuvem Fiscal — mostrar o que não funciona só geraria pedido de ajuda. */}
+            {!ehPlanoFornecedor(organizacao.plano) && ligada && (
+              <ItemConfiguracao busca="nota fiscal notas nfs-e nfse emitir emissão comissão certificado digital a1 pfx cnpj inscrição municipal iss imposto prefeitura">
+                <SecaoNotaFiscal
+                  avisoDeTeste={avisoDoAmbienteFiscal()}
+                  configurada={fiscal !== null}
+                  certificadoValidoAte={fiscal?.certificadoValidoAte ? DATA.format(fiscal.certificadoValidoAte) : null}
+                  valores={{
+                    cnpj: fiscal ? mascararDocumento(fiscal.cnpj) : (organizacao.cobrancaDocumento?.length === 14 ? mascararDocumento(organizacao.cobrancaDocumento) : ""),
+                    razaoSocial: fiscal?.razaoSocial ?? "",
+                    inscricaoMunicipal: fiscal?.inscricaoMunicipal ?? "",
+                    email: fiscal?.email ?? usuario?.email ?? "",
+                    telefone: fiscal?.telefone ?? usuario?.telefone ?? "",
+                    cep: mascararCep(fiscal?.cep ?? organizacao.cobrancaCep ?? ""),
+                    endereco: fiscal?.endereco ?? organizacao.cobrancaEndereco ?? "",
+                    numero: fiscal?.numero ?? organizacao.cobrancaNumero ?? "",
+                    complemento: fiscal?.complemento ?? organizacao.cobrancaComplemento ?? "",
+                    bairro: fiscal?.bairro ?? organizacao.cobrancaBairro ?? "",
+                    municipio: fiscal?.municipio ?? "",
+                    uf: fiscal?.uf ?? "",
+                    regime: fiscal?.regime ?? "",
+                    codigoServico: fiscal?.codigoServico ?? "",
+                    aliquotaIss: fiscal?.aliquotaIss ? fiscal.aliquotaIss.toString().replace(".", ",") : "",
+                    serie: fiscal?.serie ?? "",
+                  }}
+                  salvar={salvarConfiguracaoFiscal}
+                  enviarCertificado={enviarCertificadoFiscal}
+                />
+              </ItemConfiguracao>
+            )}
           </SecaoConfiguracao>
         )}
 

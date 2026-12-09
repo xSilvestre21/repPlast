@@ -13,6 +13,11 @@ describe("temasPara", () => {
     expect(ids(temasPara({ ehAdmin: true, temPrepostos: false }))).not.toContain("rateio");
   });
 
+  test("sem a nota fiscal (plano Fornecedor, ou o servidor sem ela), não há o tema", () => {
+    expect(ids(temasPara({ ehAdmin: true, temPrepostos: true }))).toContain("nota-fiscal");
+    expect(ids(temasPara({ ehAdmin: true, temPrepostos: true, notaFiscal: false }))).not.toContain("nota-fiscal");
+  });
+
   test("o preposto não recebe o que só o administrador configura", () => {
     const dele = ids(temasPara({ ehAdmin: false, temPrepostos: true }));
     expect(dele).not.toContain("senha-de-app");

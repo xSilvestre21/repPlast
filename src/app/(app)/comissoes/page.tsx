@@ -52,6 +52,18 @@ import { prepostosComCor } from "@/lib/cores-prepostos";
 import { escreverNumeroBr } from "@/lib/numero-br";
 import { ehPlanoFornecedor, nomesDaEquipe } from "@/lib/planos";
 import { escopoAtual } from "@/lib/sessao";
+import { descricaoSugerida, valorSugerido } from "@/lib/nota-fiscal";
+import { avisoDoAmbienteFiscal, notaFiscalConfigurada } from "@/lib/nuvem-fiscal";
+
+import { ASSINATURAS_DA_CONTA } from "@/lib/conta-email";
+
+import {
+  atualizarNotaFiscal,
+  cancelarNotaFiscal,
+  emitirNotaDaComissao,
+  enviarNotaPorEmail,
+} from "../notas-fiscais/acoes";
+import { NotasDaIndustria, type NotaDaIndustria } from "./notas-da-industria";
 
 import {
   definirMeta,
@@ -149,6 +161,52 @@ export default async function PaginaComissoes({ searchParams }: PageProps<"/comi
    * e os meses de meta batida não dependem um do outro, e em sequência a tela
    * esperava pela soma dos dois.
    */
+  /*
+   * A nota fiscal da comissão (`notas-fiscais/acoes.ts`): só o administrador,
+   * só onde a indústria paga comissão, e só com a emissão ligada no servidor.
+   */
+  const comNota = ehAdmin && !pagaOCliente && notaFiscalConfigurada();
+  const [configFiscal, notasDoMes, contasDeEnvio, contatosDasIndustrias] = comNota
+    ? await Promise.all([
+        db.configuracaoFiscal.findUnique({ where: { organizacaoId }, select: { certificadoValidoAte: true } }),
+        db.notaFiscal.findMany({
+          where: { organizacaoId, competencia },
+          orderBy: { criadoEm: "asc" },
+          select: {
+            id: true,
+            fornecedorId: true,
+            numero: true,
+            valor: true,
+            status: true,
+            motivo: true,
+            emitidaEm: true,
+            criadoEm: true,
+          },
+        }),
+        // As caixas de quem está olhando, para mandar a nota à indústria.
+        db.contaEmail.findMany({
+          where: { usuarioId },
+          orderBy: [{ padrao: "desc" }, { criadoEm: "asc" }],
+          select: { id: true, email: true, nomeExibicao: true, padrao: true, assinaturas: ASSINATURAS_DA_CONTA },
+        }),
+        db.contatoFornecedor.findMany({
+          where: { fornecedorId: { in: [...new Set([...pedidos, ...adiados].map((p) => p.fornecedor.id))] } },
+          orderBy: { ordem: "asc" },
+          select: { id: true, fornecedorId: true, nome: true, setor: true, email: true, padrao: true },
+        }),
+      ])
+    : [null, [], [], []];
+  const DATA_DA_NOTA = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo" });
+  const bloqueioDaNota = !configFiscal
+    ? "Para emitir a nota da comissão, preencha os dados do escritório em Configurações → Nota fiscal."
+    : !configFiscal.certificadoValidoAte
+      ? "Para emitir, mande o certificado digital em Configurações → Nota fiscal."
+      : configFiscal.certificadoValidoAte < new Date()
+        ? `O certificado digital venceu em ${DATA_DA_NOTA.format(configFiscal.certificadoValidoAte)}. Mande o novo em Configurações → Nota fiscal.`
+        : competencia > competenciaDe(new Date())
+          ? "A nota deste mês só pode ser emitida quando ele começar."
+          : null;
+
   const [saldos, batidos] = await Promise.all([
     saldosDeRepasse(db, organizacaoId, competencia, pedidos, repasses, ehAdmin ? null : usuarioId),
     // A marquinha verde do seletor: os meses batidos, da primeira meta até hoje.
@@ -345,6 +403,29 @@ export default async function PaginaComissoes({ searchParams }: PageProps<"/comi
    * da busca: o que a busca acha é exatamente o que a linha mostra (o preposto
    * só entra na tela do administrador, porque só lá `paraLinha` o põe).
    */
+  /*
+   * O que o "Emitir nota" já traz: o recebido do mês menos o que já saiu em
+   * nota, e a descrição com os pedidos pagos (todos os do mês, se nenhum foi
+   * pago ainda — a indústria que pede a nota antes de pagar).
+   */
+  const sugestaoDaNota = (fornecedorId: string, recebido: Decimal, doFornecedor: PedidoDaComissao[]) => {
+    const naSoma = doFornecedor.filter((p) => p.status === "ENVIADO" && !foraDaSoma.has(p));
+    const pagos = naSoma.filter((p) => acertoDoPedido(p) !== null);
+    const valor = valorSugerido(
+      recebido.toString(),
+      notasDoMes
+        .filter((nota) => nota.fornecedorId === fornecedorId)
+        .map((nota) => ({ status: nota.status, valor: nota.valor.toString() })),
+    );
+    return {
+      valor: valor.isZero() ? "" : escreverNumeroBr(valor.toFixed(2), 2, 2),
+      descricao: descricaoSugerida(
+        competencia,
+        (pagos.length > 0 ? pagos : naSoma).map((p) => p.numero),
+      ),
+    };
+  };
+
   const grupos = visiveis.map((grupo) => ({
     ...grupo,
     linhas: grupo.pedidos.map((pedido) => ({
@@ -663,6 +744,36 @@ export default async function PaginaComissoes({ searchParams }: PageProps<"/comi
 
                     <ResumoDaIndustria resumo={resumo} ehAdmin={ehAdmin} pendentes={semPagar} pagos={pagos} />
                   </div>
+
+                  {comNota && (
+                    <NotasDaIndustria
+                      industria={fornecedor.nome}
+                      nomeDoMes={nomeDoMes(competencia).toLowerCase()}
+                      bloqueio={bloqueioDaNota}
+                      avisoDeTeste={avisoDoAmbienteFiscal()}
+                      sugestao={sugestaoDaNota(fornecedor.id, resumo.recebido, doFornecedor)}
+                      notas={notasDoMes
+                        .filter((nota) => nota.fornecedorId === fornecedor.id)
+                        .map(
+                          (nota): NotaDaIndustria => ({
+                            id: nota.id,
+                            numero: nota.numero,
+                            valor: formatarMoeda(nota.valor.toString()),
+                            status: nota.status,
+                            motivo: nota.motivo,
+                            data: DATA_DA_NOTA.format(nota.emitidaEm ?? nota.criadoEm),
+                            atualizar: atualizarNotaFiscal.bind(null, nota.id),
+                            cancelar: cancelarNotaFiscal.bind(null, nota.id),
+                            enviar: enviarNotaPorEmail.bind(null, nota.id),
+                          }),
+                        )}
+                      emitir={emitirNotaDaComissao.bind(null, fornecedor.id, competencia)}
+                      contas={contasDeEnvio}
+                      contatos={contatosDasIndustrias
+                        .filter((contato) => contato.fornecedorId === fornecedor.id)
+                        .map(({ fornecedorId: _, ...contato }) => contato)}
+                    />
+                  )}
 
                   {/* No celular em pé, cada pedido vira cartão (`.tabela-cartoes`). */}
                   <Tabela

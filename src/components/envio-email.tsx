@@ -95,6 +95,7 @@ export function EnvioPorEmail({
   contatos,
   textoPadrao,
   nomeArquivoPdf,
+  compacto = false,
 }: {
   jaEnviado: boolean;
   documento: DocumentoEnvio;
@@ -105,6 +106,8 @@ export function EnvioPorEmail({
   contatos: ContatoEnvio[];
   textoPadrao: { assunto: string; corpo: string };
   nomeArquivoPdf: string;
+  /** O botão pequeno e discreto, para uma linha de lista (a nota fiscal, em Comissões). */
+  compacto?: boolean;
 }) {
   const [aberto, setAberto] = useState(false);
   const [enviado, setEnviado] = useState<Enviado | null>(null);
@@ -152,7 +155,8 @@ export function EnvioPorEmail({
     <>
       <Botao
         type="button"
-        variante={jaEnviado ? "secundaria" : "primaria"}
+        variante={jaEnviado || compacto ? "secundaria" : "primaria"}
+        tamanho={compacto ? "compacto" : "normal"}
         icone={Mail}
         // Fechado o diálogo no meio do envio, é aqui que se vê que ainda está indo.
         carregando={enviando}

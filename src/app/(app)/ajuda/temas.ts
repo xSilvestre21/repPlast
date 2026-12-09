@@ -17,7 +17,8 @@ export type IdTema =
   | "comissoes"
   | "rateio"
   | "erros"
-  | "plano";
+  | "plano"
+  | "nota-fiscal";
 
 export type Tema = {
   id: IdTema;
@@ -29,6 +30,8 @@ export type Tema = {
   soAdmin?: boolean;
   /** Só faz sentido no escritório com prepostos (plano Max). */
   soComPrepostos?: boolean;
+  /** Só com a nota fiscal da comissão: fora do plano Fornecedor, e com o Nuvem Fiscal ligado. */
+  soComNotaFiscal?: boolean;
 };
 
 /** Na ordem do trabalho: do cadastro ao dinheiro, e o que dá errado no fim. */
@@ -92,11 +95,36 @@ export const TEMAS: readonly Tema[] = [
     busca: "assinatura pagar cartão mensalidade cancelar teste grátis trocar plano solo max",
     soAdmin: true,
   },
+  {
+    id: "nota-fiscal",
+    titulo: "Nota fiscal da comissão",
+    resumo: "Emitir a nota de serviço da comissão para cada indústria, todo mês.",
+    busca: "nfs-e nfse nota emitir certificado digital a1 pfx prefeitura iss cancelar xml pdf contador inscrição municipal",
+    soAdmin: true,
+    soComNotaFiscal: true,
+  },
 ];
 
-/** Os temas que esta pessoa vê. O preposto não recebe o que só o administrador configura. */
-export function temasPara({ ehAdmin, temPrepostos }: { ehAdmin: boolean; temPrepostos: boolean }): Tema[] {
-  return TEMAS.filter((tema) => (ehAdmin || !tema.soAdmin) && (temPrepostos || !tema.soComPrepostos));
+/**
+ * Os temas que esta pessoa vê. O preposto não recebe o que só o administrador
+ * configura, e a nota da comissão só aparece onde ela existe: fora do plano
+ * Fornecedor (lá quem paga é o cliente) e com a emissão ligada no servidor.
+ */
+export function temasPara({
+  ehAdmin,
+  temPrepostos,
+  notaFiscal = true,
+}: {
+  ehAdmin: boolean;
+  temPrepostos: boolean;
+  notaFiscal?: boolean;
+}): Tema[] {
+  return TEMAS.filter(
+    (tema) =>
+      (ehAdmin || !tema.soAdmin) &&
+      (temPrepostos || !tema.soComPrepostos) &&
+      (notaFiscal || !tema.soComNotaFiscal),
+  );
 }
 
 /** Por pedaço, sem acento e sem caixa, como as buscas do app. Sem nada digitado, todos. */

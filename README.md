@@ -134,6 +134,47 @@ Enviar o e-mail **também marca o pedido como enviado**, porque é o mesmo fato:
 chegou à indústria mas ficou "aberto" no sistema seria uma mentira no controle de comissão. O
 e-mail vai primeiro; se falhar, nada é marcado.
 
+## Nota fiscal da comissão (NFS-e)
+
+O escritório de representação fatura a comissão: **uma nota de serviço por indústria por mês**,
+com a soma do que ela pagou. Só no Solo e no Max (no Fornecedor quem paga é o cliente), e só o
+administrador emite. A emissão passa pelo **Nuvem Fiscal** (`src/lib/nuvem-fiscal.ts`), com uma
+conta só do RepPlast: cada escritório vira uma "empresa" lá, pelo CNPJ. O Nuvem Fiscal assina com
+o certificado do escritório, transmite à prefeitura (ou ao Sistema Nacional NFS-e) e devolve PDF e
+XML. O XML autorizado fica guardado no banco (`nota_fiscal.xml`) — 5 anos de guarda.
+
+- **Configurações → Escritório → Nota fiscal da comissão**: CNPJ, inscrição municipal, endereço,
+  regime e código do serviço (100901, representação comercial), e o **certificado A1** — que vai
+  direto ao Nuvem Fiscal; aqui fica só a validade.
+- **Comissões**, no cartão da indústria: "Emitir nota" (com o recebido do mês menos o que já saiu
+  em nota), e a lista das notas com PDF, XML, "Enviar por e-mail", "Atualizar" e "Cancelar".
+
+É opcional: sem as quatro variáveis abaixo, a nota some das telas (Configurações, Comissões e
+Ajuda) e o resto funciona. Com só algumas, o servidor não sobe (`src/lib/ambiente.ts`).
+
+```
+NUVEM_FISCAL_URL="https://api.sandbox.nuvemfiscal.com.br"   # produção: https://api.nuvemfiscal.com.br
+NUVEM_FISCAL_CLIENT_ID="..."        # Console do Nuvem Fiscal → Credenciais (as do sandbox, no PC)
+NUVEM_FISCAL_CLIENT_SECRET="..."
+NUVEM_FISCAL_AMBIENTE="homologacao" # produção: producao
+```
+
+Homologação não gera nota com valor fiscal, mas **pede um certificado A1 de verdade** do CNPJ que
+emite. Os testes (`notas-fiscais/nota-fiscal.itest.ts`) não chamam o provedor: ele é simulado.
+
+### Testar a tela sem conta e sem certificado: o modo simulado
+
+Só no PC: `NUVEM_FISCAL_AMBIENTE="simulado"` no `.env`, **sozinha** (sem as outras três). O
+Nuvem Fiscal vira um de mentira (`src/lib/nuvem-fiscal-simulado.ts`): nada sai do computador, as
+telas mostram a faixa "Modo simulado" e o PDF sai carimbado "sem valor fiscal". A produção recusa
+o valor na subida, e fora do `next dev` ele não liga.
+
+- Certificado: qualquer arquivo terminado em `.pfx`, com qualquer senha — a senha `errada` mostra
+  a recusa.
+- Descrição da nota com a palavra **recusar**: a prefeitura recusa, com o motivo.
+- Com a palavra **demorar**: a nota fica "processando" por 30 segundos — para ver o "Atualizar".
+- O que foi emitido fica na memória do servidor: reiniciar volta a numeração simulada ao início.
+
 ## Autenticação
 
 Login por e-mail e senha. A senha é guardada com `scrypt`, que já vem no Node — sem dependência
@@ -397,6 +438,7 @@ com o Asaas sandbox.
 | `ASAAS_WEBHOOK_TOKEN` | inventado no painel ao cadastrar o webhook — nunca a chave de API |
 | `SISTEMA_SMTP_*`, `SISTEMA_EMAIL_REMETENTE` | o SES, e um remetente do domínio (`nao-responda@…`) |
 | `ROTINA_TOKEN` | novo, só dela (`openssl rand -hex 32`) — autoriza o cron a chamar a rotina diária |
+| `NUVEM_FISCAL_*` | opcionais, as quatro juntas: `https://api.nuvemfiscal.com.br`, as credenciais de produção e `producao` (ver "Nota fiscal da comissão") |
 | `SENTRY_ENVIRONMENT` | `producao` |
 
 Um `NOME=valor` por linha, **sem aspas e sem barra antes do `$`**: o compose lê o arquivo como está

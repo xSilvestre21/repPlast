@@ -83,6 +83,11 @@ O erro aparece **embaixo do campo que o causou**, em português, dizendo o que f
   `SISTEMA_SMTP_PORTA`, `SISTEMA_SMTP_USUARIO`, `SISTEMA_SMTP_SENHA`, `SISTEMA_EMAIL_REMETENTE`; o
   link usa `APP_URL` (obrigatória em produção — nunca o `Host` da requisição). Ver README,
   "Esqueceu sua senha?"
+- Nota fiscal da comissão (Nuvem Fiscal, opcional — as quatro ou nenhuma): `NUVEM_FISCAL_URL`,
+  `NUVEM_FISCAL_CLIENT_ID`, `NUVEM_FISCAL_CLIENT_SECRET`, `NUVEM_FISCAL_AMBIENTE` (`homologacao` no
+  PC, `producao` na AWS). O certificado A1 do escritório vai direto ao provedor e nunca é guardado.
+  `NUVEM_FISCAL_AMBIENTE="simulado"`, sozinha, liga um provedor de mentira só no `next dev` (a
+  produção recusa). Ver README, "Nota fiscal da comissão"
 - Rotinas diárias: `ROTINA_TOKEN` (o cron do host chama `api/rotinas/lembrete-do-teste` e
   `api/rotinas/conferencia-asaas` com ele). Ver README, "A rotina diária" e "A conferência diária
   com o Asaas"

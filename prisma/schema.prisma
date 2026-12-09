@@ -226,18 +226,20 @@ model Organizacao {
   /// e a indústria nem fica sabendo dele.
   proximoNumeroOrcamento Int @default(1)
 
-  usuarios         Usuario[]
-  clientes         Cliente[]
-  fornecedores     Fornecedor[]
-  produtos         Produto[]
-  pedidos          Pedido[]
-  orcamentos       Orcamento[]
-  contasEmail      ContaEmail[]
-  assinaturasEmail AssinaturaEmail[]
-  metas            MetaComissao[]
-  repasses         RepassePreposto[]
-  compromissos     Compromisso[]
-  trocasDeNome     TrocaNomeEscritorio[]
+  usuarios           Usuario[]
+  clientes           Cliente[]
+  fornecedores       Fornecedor[]
+  produtos           Produto[]
+  pedidos            Pedido[]
+  orcamentos         Orcamento[]
+  contasEmail        ContaEmail[]
+  assinaturasEmail   AssinaturaEmail[]
+  metas              MetaComissao[]
+  repasses           RepassePreposto[]
+  compromissos       Compromisso[]
+  trocasDeNome       TrocaNomeEscritorio[]
+  configuracaoFiscal ConfiguracaoFiscal?
+  notasFiscais       NotaFiscal[]
 
   /// O cadastro pergunta se o CPF/CNPJ já usou o teste grátis em outro escritório.
   @@index([cobrancaDocumento])
@@ -361,6 +363,7 @@ model Usuario {
   trocasDeNome      TrocaNomeEscritorio[]
   redefinicoesSenha RedefinicaoSenha[]
   trocasEmail       TrocaEmail[]
+  notasEmitidas     NotaFiscal[]
 
   @@index([organizacaoId])
   @@map("usuario")
@@ -516,6 +519,123 @@ model RepassePreposto {
   @@index([organizacaoId])
   @@index([prepostoId, competencia])
   @@map("repasse_preposto")
+}
+
+/// Situação do escritório perante o Simples Nacional, na nota de serviço.
+/// Decide os códigos do regime que a nota leva (`lib/nota-fiscal.ts`).
+enum RegimeFiscal {
+  /// Microempreendedor individual.
+  MEI
+  /// Microempresa ou empresa de pequeno porte no Simples Nacional.
+  SIMPLES
+  /// Lucro presumido ou real: fora do Simples.
+  OUTRO
+}
+
+/// Onde a nota está. PROCESSANDO: mandada, sem resposta da prefeitura ainda —
+/// a tela oferece "Atualizar". RECUSADA guarda o motivo, e a nota pode ser
+/// emitida de novo, corrigida.
+enum StatusNotaFiscal {
+  PROCESSANDO
+  AUTORIZADA
+  RECUSADA
+  CANCELADA
+}
+
+/// O escritório como emitente da nota fiscal de serviço (NFS-e) da comissão.
+///
+/// Uma por escritório, e só do administrador (ver a policy). O mesmo cadastro
+/// vive no Nuvem Fiscal (`lib/nuvem-fiscal.ts`): aqui fica a cópia que a tela
+/// mostra e que monta cada nota. O certificado digital NÃO fica aqui — vai
+/// direto para o Nuvem Fiscal; daqui só se sabe até quando ele vale.
+model ConfiguracaoFiscal {
+  id                 String  @id @default(uuid()) @db.Uuid
+  organizacaoId      String  @unique @db.Uuid
+  /// Sem pontuação; o CNPJ alfanumérico tem letras.
+  cnpj               String
+  razaoSocial        String
+  inscricaoMunicipal String?
+  /// O e-mail do escritório no cadastro do emitente — o Nuvem Fiscal exige.
+  email              String
+  telefone           String?
+
+  /// Só os 8 dígitos.
+  cep           String
+  endereco      String
+  numero        String
+  complemento   String?
+  bairro        String
+  municipio     String
+  uf            String  @db.VarChar(2)
+  /// O código do município no IBGE, achado pelo CEP: a nota pede o município por ele.
+  municipioIbge String  @db.VarChar(7)
+
+  regime        RegimeFiscal
+  /// Código de tributação do serviço: 6 dígitos no padrão nacional ("100901",
+  /// representação comercial, item 10.09 da LC 116), 4 na prefeitura que ainda
+  /// usa o próprio sistema ("1009").
+  codigoServico String       @default("100901") @db.VarChar(6)
+  /// Alíquota do ISS em %, só quando a prefeitura não a informa sozinha.
+  aliquotaIss   Decimal?     @db.Decimal(5, 2)
+  /// A série das notas. A numeração em si é do Nuvem Fiscal, que avança sozinho.
+  serie         String       @default("1") @db.VarChar(5)
+
+  /// Até quando o certificado digital mandado vale. Nulo: nenhum foi mandado.
+  certificadoValidoAte DateTime?
+
+  criadoEm     DateTime @default(now())
+  atualizadoEm DateTime @updatedAt
+
+  organizacao Organizacao @relation(fields: [organizacaoId], references: [id], onDelete: Cascade)
+
+  @@map("configuracao_fiscal")
+}
+
+/// Uma nota fiscal de serviço da comissão, emitida para uma indústria.
+///
+/// O comum é uma por indústria por mês, com a soma do que ela pagou no mês —
+/// mas pode haver mais de uma (a indústria que paga em duas vezes), e a tela
+/// sugere a segunda com a diferença.
+model NotaFiscal {
+  id            String           @id @default(uuid()) @db.Uuid
+  organizacaoId String           @db.Uuid
+  /// A indústria, que é a tomadora do serviço.
+  fornecedorId  String           @db.Uuid
+  /// "AAAA-MM" das comissões que a nota fatura.
+  competencia   String           @db.VarChar(7)
+  valor         Decimal          @db.Decimal(14, 2)
+  descricao     String
+  status        StatusNotaFiscal @default(PROCESSANDO)
+  /// "homologacao" (teste, sem valor fiscal) ou "producao" — o do servidor na emissão.
+  ambiente      String           @db.VarChar(11)
+
+  /// O id da nota no Nuvem Fiscal. Nulo só enquanto o envio não respondeu.
+  idProvedor        String?   @unique
+  /// O número da NFS-e, dado pela prefeitura na autorização.
+  numero            String?
+  codigoVerificacao String?
+  /// A nota no site da prefeitura, quando ela oferece.
+  linkUrl           String?
+  /// Por que foi recusada, ou por que o cancelamento não passou — o texto da prefeitura.
+  motivo            String?
+  /// O XML autorizado. Guardado aqui porque a nota tem de ser guardada por 5
+  /// anos, e o RepPlast não depende do provedor para isso.
+  xml               Bytes?
+  emitidaEm         DateTime?
+  canceladaEm       DateTime?
+
+  emitidaPorId String?  @db.Uuid
+  criadoEm     DateTime @default(now())
+  atualizadoEm DateTime @updatedAt
+
+  organizacao Organizacao @relation(fields: [organizacaoId], references: [id], onDelete: Cascade)
+  /// Restrict: a indústria com nota emitida não some — a nota é documento fiscal.
+  fornecedor  Fornecedor  @relation(fields: [fornecedorId], references: [id], onDelete: Restrict)
+  emitidaPor  Usuario?    @relation(fields: [emitidaPorId], references: [id], onDelete: SetNull)
+
+  @@index([organizacaoId, competencia])
+  @@index([fornecedorId, competencia])
+  @@map("nota_fiscal")
 }
 
 /// Um compromisso marcado à mão no calendário.
@@ -735,14 +855,15 @@ model Fornecedor {
   criadoEm     DateTime @default(now())
   atualizadoEm DateTime @updatedAt
 
-  organizacao Organizacao          @relation(fields: [organizacaoId], references: [id], onDelete: Cascade)
-  aditivos    Aditivo[]
-  materiais   Material[]
-  produtos    Produto[]
-  pedidos     Pedido[]
-  orcamentos  Orcamento[]
-  prepostos   FornecedorPreposto[]
-  contatos    ContatoFornecedor[]
+  organizacao  Organizacao          @relation(fields: [organizacaoId], references: [id], onDelete: Cascade)
+  aditivos     Aditivo[]
+  materiais    Material[]
+  produtos     Produto[]
+  pedidos      Pedido[]
+  orcamentos   Orcamento[]
+  prepostos    FornecedorPreposto[]
+  contatos     ContatoFornecedor[]
+  notasFiscais NotaFiscal[]
 
   /// Onde ela entra só como fornecedora da tampa de um conjunto.
   produtosDaTampa       Produto[]       @relation("TampaDoProduto")
@@ -950,28 +1071,28 @@ model Produto {
 
   // --- BOMBONA, FRASCO, PAPELAO, TAMPA e conjuntos: só entram na descrição ---
   /// Capacidade de bombona e frasco, na unidade de `capacidadeUnidade`.
-  capacidade        Decimal? @db.Decimal(10, 3)
+  capacidade              Decimal? @db.Decimal(10, 3)
   /// "L" ou "mL": guarda como foi pedido, porque "500mL" e "0,5L" são escritas
   /// de produtos diferentes no catálogo das indústrias.
-  capacidadeUnidade String?
+  capacidadeUnidade       String?
   /// Altura da caixa de papelão. Comprimento e largura são as colunas do saco;
   /// a chapa não tem altura.
-  alturaCm          Decimal? @db.Decimal(10, 2)
+  alturaCm                Decimal? @db.Decimal(10, 2)
   /// Diâmetro da tampa, sozinha ou no conjunto.
-  diametroMm        Decimal? @db.Decimal(10, 2)
+  diametroMm              Decimal? @db.Decimal(10, 2)
   /// Largura do plástico bolha, em metros: o mercado pede "1,30 x 100m".
-  larguraM          Decimal? @db.Decimal(10, 3)
+  larguraM                Decimal? @db.Decimal(10, 3)
   /// Comprimento da cantoneira, em mm: "50x50x5x1200mm", tudo na mesma unidade.
-  comprimentoMm     Decimal? @db.Decimal(10, 2)
+  comprimentoMm           Decimal? @db.Decimal(10, 2)
   /// Material e complemento da tampa do conjunto: `material` e `complemento`
   /// ficam com o frasco ou a bombona, e as duas peças costumam ser diferentes.
-  materialTampa     String?
-  complementoTampa  String?
+  materialTampa           String?
+  complementoTampa        String?
   /// Quem fornece a tampa do conjunto. Vazia, é a própria `fornecedorId`.
-  fornecedorTampaId       String? @db.Uuid
+  fornecedorTampaId       String?  @db.Uuid
   /// A tampa muda de fornecedor conforme a compra: quem diz qual é o item do
   /// pedido ou da proposta, e por isso aqui `fornecedorTampaId` fica vazia.
-  fornecedorTampaVariavel Boolean @default(false)
+  fornecedorTampaVariavel Boolean  @default(false)
   /// Código da tampa no fornecedor dela. Não sai no PDF.
   codigoTampa             String?
 

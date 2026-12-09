@@ -32,7 +32,7 @@ const VAZIO: ValoresEndereco = {
   uf: "",
 };
 
-const PAULISTA = { logradouro: "Avenida Paulista", bairro: "Bela Vista", cidade: "São Paulo", uf: "SP" };
+const PAULISTA = { logradouro: "Avenida Paulista", bairro: "Bela Vista", cidade: "São Paulo", uf: "SP", ibge: "3550308" };
 
 /** Pelo `name`: a dica que aparece embaixo entra no nome acessível do campo. */
 const campo = (nome: string) => page.elementLocator(document.querySelector(`input[name="${nome}"]`)!);
@@ -92,7 +92,7 @@ describe("EnderecoPeloCep", () => {
   });
 
   test("CEP geral de cidade pequena: só a cidade, e a rua pede para ser escrita", async () => {
-    viacep.respostas["13690000"] = { logradouro: "", bairro: "", cidade: "Descalvado", uf: "SP" };
+    viacep.respostas["13690000"] = { logradouro: "", bairro: "", cidade: "Descalvado", uf: "SP", ibge: "3513603" };
     await render(<EnderecoPeloCep valores={VAZIO} />);
 
     await userEvent.type(campo("cep"), "13690000");
@@ -136,7 +136,7 @@ describe("EnderecoPeloCep", () => {
     await userEvent.fill(campo("cep"), "01310100");
     await expect.element(campo("municipio")).toHaveValue("São Paulo");
 
-    soltar({ logradouro: "Rua Atrasada", bairro: "Longe", cidade: "Outra", uf: "RJ" });
+    soltar({ logradouro: "Rua Atrasada", bairro: "Longe", cidade: "Outra", uf: "RJ", ibge: "3304557" });
     await new Promise((pronto) => setTimeout(pronto, 50));
     await expect.element(campo("municipio")).toHaveValue("São Paulo");
     await expect.element(campo("endereco")).toHaveValue("Avenida Paulista");
