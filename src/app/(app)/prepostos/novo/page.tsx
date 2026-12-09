@@ -4,7 +4,7 @@ import { UserPlus } from "lucide-react";
 import { Pagina } from "@/components/pagina";
 import { SoAdministrador } from "@/components/so-administrador";
 import { Cabecalho, formatarMoeda } from "@/components/ui";
-import { PLANOS, valorMensal } from "@/lib/planos";
+import { ehPlanoFornecedor, nomesDaEquipe, PLANOS, temEquipe, valorMensal } from "@/lib/planos";
 import { escopoAtual } from "@/lib/sessao";
 import { emTesteGratis, escreverDia } from "@/lib/teste-gratis";
 
@@ -13,18 +13,19 @@ import { FormularioPreposto, PREPOSTO_VAZIO } from "../formulario";
 
 export default async function PaginaNovoPreposto() {
   const { ehAdmin, plano, db, organizacaoId } = await escopoAtual();
+  const nomes = nomesDaEquipe(plano);
 
   // O mesmo porteiro da lista: preposto não inscreve preposto, e fora do Plus
   // a lista é que explica o que falta.
   if (!ehAdmin) {
     return (
       <SoAdministrador
-        oQue="Cuidar da equipe de prepostos — acesso, comissão e clientes de cada um — é com o administrador do escritório. A sua comissão está em Comissões."
+        oQue={`Cuidar da equipe de ${nomes.varios} — acesso, comissão e clientes de cada um — é com o administrador do ${nomes.casa}. A sua comissão está em Comissões.`}
         voltar={{ href: "/comissoes", rotulo: "Ver a sua comissão" }}
       />
     );
   }
-  if (plano !== "PLUS") redirect("/prepostos");
+  if (!temEquipe(plano)) redirect("/prepostos");
 
   const [industrias, ativos, organizacao] = await Promise.all([
     db.fornecedor.findMany({
@@ -50,7 +51,9 @@ export default async function PaginaNovoPreposto() {
       : "já na fatura em aberto, sem cobrança proporcional";
   const aviso =
     organizacao?.asaasAssinaturaId && !agora.equals(depois)
-      ? `O escritório já usa os ${PLANOS.PLUS.prepostosInclusos} prepostos inclusos no ${PLANOS.PLUS.nome}. ` +
+      ? (ehPlanoFornecedor(plano)
+          ? `Cada pessoa soma ${formatarMoeda(PLANOS.FORNECEDOR.precoMensal.toString())} na mensalidade. `
+          : `O escritório já usa os ${PLANOS.PLUS.prepostosInclusos} prepostos inclusos no ${PLANOS.PLUS.nome}. `) +
         `Com este, a mensalidade sobe de ${formatarMoeda(agora.toString())} para ` +
         `${formatarMoeda(depois.toString())}, ${quando}.`
       : null;
@@ -58,18 +61,19 @@ export default async function PaginaNovoPreposto() {
   return (
     <Pagina>
       <Cabecalho
-        voltar={{ href: "/prepostos", rotulo: "Prepostos" }}
+        voltar={{ href: "/prepostos", rotulo: nomes.Varios }}
         icone={UserPlus}
-        titulo="Novo preposto"
+        titulo={`Novo ${nomes.um}`}
         descricao="Ele entra com o próprio e-mail e senha, e passa a ver apenas os clientes, pedidos e comissões que são dele."
       />
       <FormularioPreposto
         acao={inscreverPreposto}
         valores={PREPOSTO_VAZIO}
         industrias={industrias}
-        rotuloEnvio="Inscrever preposto"
+        rotuloEnvio={`Inscrever ${nomes.um}`}
         novo
         aviso={aviso}
+        planoFornecedor={ehPlanoFornecedor(plano)}
       />
     </Pagina>
   );

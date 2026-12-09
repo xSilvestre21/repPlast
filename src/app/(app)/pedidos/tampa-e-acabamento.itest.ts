@@ -25,9 +25,11 @@ vi.mock("@/lib/sessao", () => ({
     papel: "ADMIN",
     ehAdmin: sessao.ehAdmin,
     plano: "PRO",
+    podeCadastrar: sessao.ehAdmin,
     db: admin,
   }),
   exigirAdmin: async () => {},
+  exigirCadastro: async () => {},
 }));
 
 vi.mock("next/cache", () => ({ revalidatePath: () => {} }));

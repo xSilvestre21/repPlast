@@ -1,4 +1,5 @@
 import { BotaoLink, Cabecalho, EstadoVazio } from "@/components/ui";
+import { ehPlanoFornecedor } from "@/lib/planos";
 import { escopoAtual } from "@/lib/sessao";
 import { soIndustriasMarcadas } from "@/lib/industrias-do-ator";
 
@@ -8,7 +9,8 @@ import { FilePlus2, UserRoundPlus } from "lucide-react";
 import { Pagina } from "@/components/pagina";
 
 export default async function PaginaNovoPedido() {
-  const { organizacaoId, usuarioId, ehAdmin, db } = await escopoAtual();
+  const { organizacaoId, usuarioId, ehAdmin, podeCadastrar, plano, db } = await escopoAtual();
+  const industriaUnica = ehPlanoFornecedor(plano);
 
   const [clientes, fornecedores] = await Promise.all([
     db.cliente.findMany({
@@ -31,7 +33,7 @@ export default async function PaginaNovoPedido() {
           icone={FilePlus2}
           titulo="Novo pedido"
           acao={
-            ehAdmin && (
+            (clientes.length === 0 ? podeCadastrar : ehAdmin && !industriaUnica) && (
               <BotaoLink
                 href={clientes.length === 0 ? "/clientes/novo" : "/fornecedores/novo"}
                 icone={UserRoundPlus}
@@ -42,7 +44,7 @@ export default async function PaginaNovoPedido() {
           }
         />
         <EstadoVazio>
-          {ehAdmin
+          {ehAdmin || (podeCadastrar && clientes.length === 0)
             ? `Falta cadastrar ${clientes.length === 0 ? "um cliente" : "uma indústria"} antes de lançar pedido.`
             : `${clientes.length === 0 ? "Nenhum cliente atendido" : "Nenhuma indústria marcada"} para você ainda. Quem cadastra e marca é o escritório — peça ao administrador.`}
         </EstadoVazio>
@@ -56,11 +58,16 @@ export default async function PaginaNovoPedido() {
         voltar={{ href: "/pedidos", rotulo: "Pedidos" }}
         icone={FilePlus2}
         titulo="Novo pedido"
-        descricao="O número é gerado na sequência desta indústria."
+        descricao={
+          industriaUnica
+            ? "O número é o seguinte da sequência da empresa, a mesma de todos os vendedores."
+            : "O número é gerado na sequência desta indústria."
+        }
       />
       <FormularioNovoPedido
         acao={criarPedido}
         comAmostra
+        industriaUnica={industriaUnica}
         clientes={clientes.map((c) => ({
           id: c.id,
           rotulo: c.apelido,

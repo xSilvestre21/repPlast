@@ -7,7 +7,7 @@ import { Navegacao } from "@/components/navegacao";
 import { formatarMoeda } from "@/components/ui";
 import { SCRIPT_ABA } from "@/lib/aba";
 import { assinaturaLiberada } from "@/lib/acesso-assinatura";
-import { valorMensal } from "@/lib/planos";
+import { ehPlanoFornecedor, temEquipe, valorMensal } from "@/lib/planos";
 import { escopoAtual, sessaoAtual, type Sessao } from "@/lib/sessao";
 import { diasDeTesteRestantes, emTesteGratis, escreverDia, ultimoDiaGratis } from "@/lib/teste-gratis";
 
@@ -50,7 +50,8 @@ export default async function LayoutApp({ children }: LayoutProps<"/">) {
       <Navegacao
         nomeUsuario={sessao.nome}
         nomeOrganizacao={sessao.organizacaoNome}
-        mostrarPrepostos={sessao.papel === "ADMIN" && sessao.plano === "PLUS"}
+        mostrarPrepostos={sessao.papel === "ADMIN" && temEquipe(sessao.plano)}
+        planoFornecedor={ehPlanoFornecedor(sessao.plano)}
       />
       <main className="flex-1 w-full max-w-6xl mx-auto px-4 py-6 sm:px-6 sm:py-8">
         {teste && <FaixaDoTeste {...teste} />}

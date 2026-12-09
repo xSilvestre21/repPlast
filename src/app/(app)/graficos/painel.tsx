@@ -38,9 +38,11 @@ export function PainelGraficos({ base }: { base: BaseDosGraficos }) {
         baixo e o gráfico dele cresce para ocupar a sobra (`CartaoGrafico`).
         Alinhados só pelo topo, o mais baixo deixava um vão vazio embaixo.
       */}
-      <div className="grid gap-5 lg:grid-cols-2">
+      {/* No plano Fornecedor a indústria é uma só, a própria empresa: o
+          cartão dela seria uma barra única. */}
+      <div className={`grid gap-5 ${base.planoFornecedor ? "" : "lg:grid-cols-2"}`}>
         <CartaoClientes base={base} />
-        <CartaoIndustrias base={base} />
+        {!base.planoFornecedor && <CartaoIndustrias base={base} />}
       </div>
 
       <CartaoMensal base={base} />

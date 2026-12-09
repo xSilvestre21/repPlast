@@ -50,6 +50,7 @@ import { ratearComissao } from "@/lib/comissao";
 import { mesDoRecebimento } from "@/lib/parcelas";
 import { prepostosComCor } from "@/lib/cores-prepostos";
 import { escreverNumeroBr } from "@/lib/numero-br";
+import { ehPlanoFornecedor, nomesDaEquipe } from "@/lib/planos";
 import { escopoAtual } from "@/lib/sessao";
 
 import {
@@ -118,7 +119,16 @@ export default async function PaginaComissoes({ searchParams }: PageProps<"/comi
   // sempre, ou pelo número do pedido, para conferir o extrato.
   const ordem = ordemDoParametro(parametros.ordem);
 
-  const { organizacaoId, db, ehAdmin, usuarioId } = await escopoAtual();
+  const { organizacaoId, db, ehAdmin, usuarioId, plano } = await escopoAtual();
+  /*
+   * Plano Fornecedor: a empresa é a indústria, e o pedido nasce com 100% —
+   * o "previsto" do administrador é a venda inteira, e quem paga é o cliente.
+   * A conta é a mesma; mudam as palavras, e a coluna do % some (seria 100 em
+   * todas as linhas).
+   */
+  const pagaOCliente = ehPlanoFornecedor(plano);
+  const equipe = nomesDaEquipe(plano);
+  const comPercentual = ehAdmin && !pagaOCliente;
 
   const [metas, pedidos, cancelados, adiados, pendentes, repasses, prepostos] = await Promise.all([
     metasDoUsuario(db, usuarioId),
@@ -263,31 +273,37 @@ export default async function PaginaComissoes({ searchParams }: PageProps<"/comi
     })
     .map((id) => ({
       id,
-      dados: montarRepasse(
-        nomes.get(id) ?? "Preposto",
-        cores.get(id) ?? null,
-        pedidosPorPreposto.get(id) ?? [],
-        saldos.get(id),
-        repasses.filter((r) => r.prepostoId === id),
-        competencia,
-        ehAdmin,
-      ),
+      dados: {
+        ...montarRepasse(
+          nomes.get(id) ?? equipe.Um,
+          cores.get(id) ?? null,
+          pedidosPorPreposto.get(id) ?? [],
+          saldos.get(id),
+          repasses.filter((r) => r.prepostoId === id),
+          competencia,
+          ehAdmin,
+        ),
+        pagaOCliente,
+      },
     }))
     .sort((a, b) => a.dados.nome.localeCompare(b.dados.nome, "pt-BR"));
 
   // O mesmo, na tela do preposto: só o dele — `saldos` já veio filtrado.
   const meuRepasse =
     !ehAdmin && (pedidos.length > 0 || saldos.has(usuarioId))
-      ? montarRepasse(
-          "",
-          null,
-          pedidos,
-          saldos.get(usuarioId),
-          // Já vieram só os dele (`repassesLancados` com o preposto).
-          repasses,
-          competencia,
-          false,
-        )
+      ? {
+          ...montarRepasse(
+            "",
+            null,
+            pedidos,
+            saldos.get(usuarioId),
+            // Já vieram só os dele (`repassesLancados` com o preposto).
+            repasses,
+            competencia,
+            false,
+          ),
+          pagaOCliente,
+        }
       : null;
 
   const hoje = new Date().toISOString().slice(0, 10);
@@ -322,7 +338,7 @@ export default async function PaginaComissoes({ searchParams }: PageProps<"/comi
   const alcancado = ehAdmin ? total.recebidoDoEscritorio : total.recebidoDoPreposto;
   const progresso = progressoDaMeta(meta, alcancado);
 
-  const colunas = colunasDaComissao(ehAdmin);
+  const colunas = colunasDaComissao(comPercentual);
 
   /*
    * Cada linha das tabelas, montada uma vez — e é dela que sai também o índice
@@ -333,7 +349,7 @@ export default async function PaginaComissoes({ searchParams }: PageProps<"/comi
     ...grupo,
     linhas: grupo.pedidos.map((pedido) => ({
       pedido,
-      linha: paraLinha(pedido, ehAdmin, cores, tela, foraDaSoma.has(pedido) ? "adiada-daqui" : "no-mes"),
+      linha: paraLinha(pedido, ehAdmin, cores, tela, foraDaSoma.has(pedido) ? "adiada-daqui" : "no-mes", pagaOCliente),
     })),
   }));
 
@@ -344,7 +360,7 @@ export default async function PaginaComissoes({ searchParams }: PageProps<"/comi
    */
   const linhasPendentes = pendentes
     .filter((p) => !escolhida || p.fornecedor.id === escolhida)
-    .map((pedido) => ({ pedido, linha: paraLinha(pedido, ehAdmin, cores, tela, "pendente") }));
+    .map((pedido) => ({ pedido, linha: paraLinha(pedido, ehAdmin, cores, tela, "pendente", pagaOCliente) }));
   const indiceDaBusca = grupos.flatMap(({ fornecedor, linhas }) =>
     linhas.map(({ linha }) => ({
       chave: chaveDaLinha(linha.id, linha.parcela?.numero ?? null),
@@ -361,7 +377,13 @@ export default async function PaginaComissoes({ searchParams }: PageProps<"/comi
       <Cabecalho
         icone={PiggyBank}
         titulo="Comissões"
-        descricao="Conta a partir do envio do pedido; cancelar tira da conta. A meta é sua — não da indústria."
+        descricao={
+          !pagaOCliente
+            ? "Conta a partir do envio do pedido; cancelar tira da conta. A meta é sua — não da indústria."
+            : ehAdmin
+              ? "O que os clientes pagam e a comissão de cada vendedor. Conta a partir do envio do pedido; cancelar tira da conta."
+              : "A sua comissão sobre as suas vendas. Conta a partir do envio do pedido; cancelar tira da conta."
+        }
       />
 
       {/*
@@ -387,7 +409,7 @@ export default async function PaginaComissoes({ searchParams }: PageProps<"/comi
         alcancado={alcancado.toNumber()}
         // A meta é do que fica com o escritório; o Recebido logo abaixo é o
         // total das indústrias. Sem dizer, os dois pareceriam discordar.
-        nota={comFatiaDePreposto ? "o que fica com o escritório, sem a parte dos prepostos" : undefined}
+        nota={comFatiaDePreposto ? `o que fica com o ${equipe.casa}, sem a parte dos ${equipe.varios}` : undefined}
         progresso={progresso?.percentual ?? null}
         batida={progresso?.batida ?? false}
         falta={progresso?.falta.toNumber() ?? null}
@@ -405,11 +427,11 @@ export default async function PaginaComissoes({ searchParams }: PageProps<"/comi
         <div className="mb-5">
           <GradeTotais>
             <Total
-              rotulo="Previsto"
+              rotulo={pagaOCliente && ehAdmin ? "Vendido" : "Previsto"}
               valor={formatarMoeda(vista.previsto.toString())}
               detalhe={
                 comFatiaDePreposto
-                  ? `fica com o escritório ${formatarMoeda(total.previstoDoEscritorio.toString())}`
+                  ? `fica com o ${equipe.casa} ${formatarMoeda(total.previstoDoEscritorio.toString())}`
                   : plural(contarPedidos(pedidos), "pedido")
               }
             />
@@ -418,7 +440,7 @@ export default async function PaginaComissoes({ searchParams }: PageProps<"/comi
               valor={formatarMoeda(vista.recebido.toString())}
               detalhe={
                 comFatiaDePreposto
-                  ? `fica com o escritório ${formatarMoeda(total.recebidoDoEscritorio.toString())}`
+                  ? `fica com o ${equipe.casa} ${formatarMoeda(total.recebidoDoEscritorio.toString())}`
                   : pendentesDoMes === 0
                     ? "tudo pago"
                     : pagosDoMes === 1
@@ -432,7 +454,7 @@ export default async function PaginaComissoes({ searchParams }: PageProps<"/comi
               // Vermelho abaixo do previsto, verde acima — o padrão do app. O
               // quanto disso é só espera, a frase embaixo diz.
               tom={vista.diferenca.isZero() ? undefined : vista.diferenca.isNegative() ? "perigo" : "verde"}
-              detalhe="recebido − previsto"
+              detalhe={pagaOCliente && ehAdmin ? "recebido − vendido" : "recebido − previsto"}
             />
             <Total
               rotulo="A acertar"
@@ -446,7 +468,7 @@ export default async function PaginaComissoes({ searchParams }: PageProps<"/comi
               aAcertar: vista.aAcertar,
               nosAcertados: vista.nosAcertados,
               pendentes: pendentesDoMes,
-              quem: porFornecedor.length === 1 ? "a indústria" : "as indústrias",
+              quem: pagaOCliente ? "os clientes" : porFornecedor.length === 1 ? "a indústria" : "as indústrias",
             })}
           </p>
         </div>
@@ -462,12 +484,13 @@ export default async function PaginaComissoes({ searchParams }: PageProps<"/comi
         <Cartao className="p-5 sm:p-6 mb-5">
           <div className="titulo-regra mb-2">
             <Placa icone={Users} tom="lilas" pequena />
-            <h2 className="text-realce font-semibold">Por preposto</h2>
+            <h2 className="text-realce font-semibold">Por {equipe.um}</h2>
           </div>
           {/* A palavra que mais confundia, explicada uma vez, em cima de todas. */}
           <p className="text-corpo text-tinta-2 leading-relaxed mb-5">
-            <strong className="font-semibold text-tinta">Liberado</strong> é a parte do preposto no que a
-            indústria já pagou — é isso que você repassa. Toque em “Pagar” para lançar o pagamento.
+            <strong className="font-semibold text-tinta">Liberado</strong> é a parte do {equipe.um} no que{" "}
+            {pagaOCliente ? "os clientes já pagaram" : "a indústria já pagou"} — é isso que você{" "}
+            {pagaOCliente ? "paga a ele" : "repassa"}. Toque em “Pagar” para lançar o pagamento.
           </p>
 
           <Painel>
@@ -487,7 +510,7 @@ export default async function PaginaComissoes({ searchParams }: PageProps<"/comi
             {/* O resto é do escritório, nas mesmas colunas de previsto e liberado:
                 é com esses números que os de cima se comparam. */}
             <LinhaDado className="bg-folha">
-              <span className="text-corpo font-medium flex-1">Fica com o escritório</span>
+              <span className="text-corpo font-medium flex-1">Fica com o {equipe.casa}</span>
               <ValoresDaLinha>
                 <ValorLinha
                   className="sm:w-28"
@@ -517,7 +540,9 @@ export default async function PaginaComissoes({ searchParams }: PageProps<"/comi
         <Cartao className="p-5 sm:p-6 mb-5">
           <div className="titulo-regra mb-5">
             <Placa icone={HandCoins} tom="lilas" pequena />
-            <h2 className="text-realce font-semibold">Repasse do escritório</h2>
+            <h2 className="text-realce font-semibold">
+              {pagaOCliente ? "Pagamento do fornecedor" : "Repasse do escritório"}
+            </h2>
           </div>
           <ResumoRepasse dados={meuRepasse} />
         </Cartao>
@@ -530,10 +555,12 @@ export default async function PaginaComissoes({ searchParams }: PageProps<"/comi
             <div className="min-w-0">
               <h2 className="text-realce font-semibold">Pendentes de meses anteriores</h2>
               <p className="text-corpo text-tinta-2 mt-0.5 leading-relaxed">
-                {plural(contarPedidos(pendentes), "pedido")} que a indústria ainda não pagou. Cada um soma
-                no mês dele, em “A acertar” — aqui é só para não sumir de vista.
+                {plural(contarPedidos(pendentes), "pedido")} que {pagaOCliente ? "o cliente" : "a indústria"} ainda
+                não pagou. Cada um soma no mês dele, em “A acertar” — aqui é só para não sumir de vista.
                 {ehAdmin &&
-                  " Quando ela pagar, toque em “Lançar acerto” e diga em que mês foi: a comissão passa a contar nele."}
+                  (pagaOCliente
+                    ? " Quando o cliente pagar, toque em “Lançar acerto” e diga em que mês foi: o valor passa a contar nele."
+                    : " Quando ela pagar, toque em “Lançar acerto” e diga em que mês foi: a comissão passa a contar nele.")}
               </p>
             </div>
           </div>
@@ -543,7 +570,7 @@ export default async function PaginaComissoes({ searchParams }: PageProps<"/comi
               <LinhaComissao
                 key={`${pedido.id}:${pedido.parcela?.id ?? ""}`}
                 pedido={linha}
-                comPercentual={ehAdmin}
+                comPercentual={comPercentual}
                 acoes={acoesDaLinha(pedido)}
                 enderecoDoMes={tela.enderecoDoMes}
               />
@@ -586,7 +613,7 @@ export default async function PaginaComissoes({ searchParams }: PageProps<"/comi
       ) : (
         <BuscaComissao
           linhas={indiceDaBusca}
-          placeholder={ehAdmin ? "Nº do pedido, cliente ou preposto" : "Nº do pedido ou cliente"}
+          placeholder={ehAdmin ? `Nº do pedido, cliente ou ${equipe.um}` : "Nº do pedido ou cliente"}
           onde={
             escolhida && noMes
               ? `da ${noMes.fornecedor.nome} em ${nomeDoMes(competencia).toLowerCase()}`
@@ -628,7 +655,7 @@ export default async function PaginaComissoes({ searchParams }: PageProps<"/comi
                         <div className="text-corpo text-tinta-2 mt-0.5 numerico">
                           {formatarMoeda(resumo.base.toString())} vendidos ·{" "}
                           {plural(contarPedidos(doFornecedor), "pedido")}
-                          {ehAdmin &&
+                          {comPercentual &&
                             ` · ${formatarPercentual(resumo.percentualMedio.toString())} médio`}
                         </div>
                       </div>
@@ -642,13 +669,13 @@ export default async function PaginaComissoes({ searchParams }: PageProps<"/comi
                     colunas={colunas}
                     larguraMinima="min-w-200"
                     className="tabela-cartoes"
-                    rodape={<TotalDaIndustria resumo={resumo} ehAdmin={ehAdmin} />}
+                    rodape={<TotalDaIndustria resumo={resumo} ehAdmin={ehAdmin} comPercentual={comPercentual} />}
                   >
                     {linhas.map(({ pedido, linha }) => (
                       <LinhaComissao
                         key={`${pedido.id}:${pedido.parcela?.id ?? ""}`}
                         pedido={linha}
-                        comPercentual={ehAdmin}
+                        comPercentual={comPercentual}
                         acoes={acoesDaLinha(pedido)}
                         enderecoDoMes={tela.enderecoDoMes}
                       />
@@ -674,9 +701,12 @@ export default async function PaginaComissoes({ searchParams }: PageProps<"/comi
 function TotalDaIndustria({
   resumo,
   ehAdmin,
+  comPercentual,
 }: {
   resumo: ReturnType<typeof resumirComissao>;
   ehAdmin: boolean;
+  /** A coluna do % existe (administrador, fora do plano Fornecedor). */
+  comPercentual: boolean;
 }) {
   const previsto = ehAdmin ? resumo.valor : resumo.previstoDoPreposto;
   const recebido = ehAdmin ? resumo.recebido : resumo.recebidoDoPreposto;
@@ -688,7 +718,7 @@ function TotalDaIndustria({
     // inteira, e não das linhas que ficaram à vista.
     <LinhaDoTotal className="font-semibold">
       {/* Pedido, Cliente, Prazo, Entregue — e o %, quando a coluna existe. */}
-      <Celula colSpan={ehAdmin ? 5 : 4} data-area="total">
+      <Celula colSpan={comPercentual ? 5 : 4} data-area="total">
         Total
       </Celula>
       <Celula alinhamento="numero" data-area="previsto" data-rotulo="Previsto">
@@ -749,6 +779,7 @@ function paraLinha(
   cores: Map<string, string>,
   tela: { mes: string; hoje: string },
   lugar: LinhaPedido["lugar"],
+  pagaOCliente: boolean,
 ): LinhaPedido {
   /*
    * O cancelado vale ZERO aqui, e não o que valeria se tivesse ido em frente.
@@ -841,6 +872,7 @@ function paraLinha(
     rateioRecebido: cancelado ? null : fatias(recebido),
     // Quem recebe da indústria é o escritório; é ele que lança o acerto.
     podeAcertar: ehAdmin && !cancelado,
+    pagaOCliente,
     atraso: {
       naoPaga: !cancelado && pedido.comissaoNaoPaga,
       // O mês para o qual foi adiado é o mês em que conta, quando não é o dela.

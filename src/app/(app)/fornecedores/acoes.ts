@@ -21,6 +21,11 @@ import {
   normalizarTelefone,
 } from "@/lib/mascara";
 import { exigirNumero, exigirNumeroDe } from "@/lib/numero-br";
+import {
+  COMISSAO_NO_PLANO_FORNECEDOR,
+  type CodigoPlano,
+  ehPlanoFornecedor,
+} from "@/lib/planos";
 import { recusaExcluirIndustria } from "@/lib/recusa-exclusao";
 import { escopoAtual, exigirAdmin } from "@/lib/sessao";
 
@@ -47,6 +52,21 @@ const EMAIL_INCOMPLETO =
 async function contexto() {
   await exigirAdmin();
   return escopoAtual();
+}
+
+/**
+ * No plano Fornecedor a indústria é o próprio escritório: nasce no cadastro e
+ * é a única. Criar outra, excluir ou inativar a dele não tem sentido — e o
+ * banco recusa as duas primeiras (trigger `industria_unica`); a frase aqui é a
+ * legível.
+ */
+function recusarNoPlanoFornecedor(plano: CodigoPlano, oQue: string) {
+  if (ehPlanoFornecedor(plano)) {
+    throw new ErroParaUsuario(
+      `No plano Fornecedor a indústria é a sua própria empresa, e ${oQue}. Os dados dela se ` +
+        "alteram em Editar, na ficha.",
+    );
+  }
 }
 
 /**
@@ -168,7 +188,8 @@ export async function criarFornecedor(
   let destino: string;
 
   try {
-    const { organizacaoId, db } = await contexto();
+    const { organizacaoId, plano, db } = await contexto();
+    recusarNoPlanoFornecedor(plano, "não se cadastra outra");
     const dados = dadosDoFormulario(formData);
 
     // A indústria nova não tem pedido nenhum, então qualquer ponto de partida
@@ -193,8 +214,16 @@ export async function atualizarFornecedor(
   formData: FormData,
 ): Promise<EstadoFormulario> {
   try {
-    const { organizacaoId, db } = await contexto();
-    const dados = dadosDoFormulario(formData);
+    const { organizacaoId, plano, db } = await contexto();
+    const lido = dadosDoFormulario(formData);
+    /*
+     * No plano Fornecedor, o nome é o do escritório (muda em Configurações, e
+     * o topo e a indústria mudam juntos) e a comissão é a venda inteira — a
+     * ficha não mostra nenhum dos dois, e o que vier no formulário não vale.
+     */
+    const dados = ehPlanoFornecedor(plano)
+      ? (({ nome: _nome, ...resto }) => ({ ...resto, comissaoPercentual: COMISSAO_NO_PLANO_FORNECEDOR }))(lido)
+      : lido;
 
     // O contador só se mexe se o número foi trocado na ficha. Gravá-lo junto
     // com o resto a cada salvar voltaria para trás o pedido que um preposto
@@ -244,7 +273,8 @@ export async function excluirFornecedor(
   _formData: FormData,
 ): Promise<EstadoFormulario> {
   try {
-    const { organizacaoId, db } = await contexto();
+    const { organizacaoId, plano, db } = await contexto();
+    recusarNoPlanoFornecedor(plano, "ela não se exclui");
 
     // Pedido e proposta também guardam a indústria: sem contá-los, o banco
     // recusava pela chave estrangeira e a pessoa via um erro sem explicação.
@@ -278,7 +308,8 @@ export async function excluirFornecedor(
  * clique se a representação voltar.
  */
 async function gravarAlternarAtivoFornecedor(id: string, _formData: FormData): Promise<void> {
-  const { organizacaoId, db } = await contexto();
+  const { organizacaoId, plano, db } = await contexto();
+  recusarNoPlanoFornecedor(plano, "inativá-la tiraria a empresa dos próprios pedidos");
 
   const fornecedor = await db.fornecedor.findFirst({
     where: { id, organizacaoId },

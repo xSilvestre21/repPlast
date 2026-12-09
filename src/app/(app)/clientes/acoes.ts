@@ -12,7 +12,7 @@ import {
   type EstadoFormulario,
 } from "@/lib/erro-formulario";
 import { normalizarCep, normalizarDocumento, normalizarTelefone } from "@/lib/mascara";
-import { escopoAtual, exigirAdmin } from "@/lib/sessao";
+import { escopoAtual, exigirCadastro } from "@/lib/sessao";
 
 import { recusaExcluirCliente } from "@/lib/recusa-exclusao";
 
@@ -30,10 +30,54 @@ const CLIENTE_SUMIU =
  * atende, mas não cria, altera nem exclui. O banco recusa de todo jeito
  * (migration `cadastros_so_do_admin`); a checagem aqui é para a mensagem ser
  * legível em vez de um erro do RLS.
+ *
+ * No plano Fornecedor o vendedor também cadastra: o cliente que ele cria
+ * nasce na carteira dele, ele altera os que atende e exclui os que criou
+ * (migration `regras_plano_fornecedor`).
  */
 async function contexto() {
-  await exigirAdmin();
+  await exigirCadastro();
   return escopoAtual();
+}
+
+/**
+ * O vendedor só altera o cliente que atende. O banco recusaria de todo jeito,
+ * mas com zero linhas alteradas — e a tela diria que o cliente sumiu, quando
+ * ele só não é mais da carteira de quem tentou.
+ */
+async function exigirQueAtende(escopo: Awaited<ReturnType<typeof contexto>>, clienteId: string) {
+  if (escopo.ehAdmin) return;
+
+  const atende = await escopo.db.clientePreposto.count({
+    where: { clienteId, usuarioId: escopo.usuarioId },
+  });
+  if (atende === 0) {
+    throw new ErroParaUsuario(
+      "Este cliente não está na sua carteira — só quem o atende, ou o fornecedor, pode alterá-lo.",
+    );
+  }
+}
+
+/**
+ * Regrava quem atende o cliente: exatamente os marcados.
+ *
+ * Apaga só os vínculos que saem, em vez de apagar todos e gravar de novo: no
+ * plano Fornecedor, perder o vínculo com o cliente que cadastrou tira do
+ * vendedor também a autoria (trigger `cliente_deixa_o_autor`), e salvar a
+ * ficha sem mexer em quem atende não pode tirar dele o que é dele.
+ */
+async function regravarQuemAtende(
+  db: Awaited<ReturnType<typeof contexto>>["db"],
+  clienteId: string,
+  prepostos: string[],
+) {
+  await db.clientePreposto.deleteMany({ where: { clienteId, usuarioId: { notIn: prepostos } } });
+  if (prepostos.length > 0) {
+    await db.clientePreposto.createMany({
+      data: prepostos.map((usuarioId) => ({ clienteId, usuarioId })),
+      skipDuplicates: true,
+    });
+  }
 }
 
 /**
@@ -59,20 +103,26 @@ async function prepostosMarcados(
   return validos.map((u) => u.id);
 }
 
-/** Cadastra o cliente e grava quem o atende — os marcados, ou o padrão. */
+/**
+ * Cadastra o cliente e grava quem o atende — os marcados, ou o padrão.
+ *
+ * O vendedor do plano Fornecedor (o único não administrador que chega aqui)
+ * fica sempre com o cliente que cadastrou: é a carteira dele, e o banco só o
+ * deixa vincular a si mesmo.
+ */
 async function cadastrar(
   escopo: Awaited<ReturnType<typeof contexto>>,
   formData: FormData,
   padrao: string[] = [],
 ): Promise<string> {
-  const { organizacaoId, usuarioId, db } = escopo;
+  const { organizacaoId, usuarioId, ehAdmin, db } = escopo;
   const id = randomUUID();
 
   await db.cliente.createMany({
     data: [{ id, organizacaoId, criadoPorId: usuarioId, ...dadosDoFormulario(formData) }],
   });
 
-  const prepostos = (await prepostosMarcados(formData, escopo)) ?? padrao;
+  const prepostos = ehAdmin ? ((await prepostosMarcados(formData, escopo)) ?? padrao) : [usuarioId];
   if (prepostos.length > 0) {
     await db.clientePreposto.createMany({
       data: prepostos.map((usuarioId) => ({ clienteId: id, usuarioId })),
@@ -227,6 +277,7 @@ export async function atualizarCliente(
   try {
     const escopo = await contexto();
     const { organizacaoId, db } = escopo;
+    await exigirQueAtende(escopo, id);
 
     const { count } = await db.cliente.updateMany({
       where: { id, organizacaoId },
@@ -238,14 +289,7 @@ export async function atualizarCliente(
     // Trocar quem atende não reescreve o passado: cada pedido guardou o
     // preposto com quem foi dividido (`Pedido.representanteId`).
     const prepostos = await prepostosMarcados(formData, escopo);
-    if (prepostos !== undefined) {
-      await db.clientePreposto.deleteMany({ where: { clienteId: id } });
-      if (prepostos.length > 0) {
-        await db.clientePreposto.createMany({
-          data: prepostos.map((usuarioId) => ({ clienteId: id, usuarioId })),
-        });
-      }
-    }
+    if (prepostos !== undefined) await regravarQuemAtende(db, id, prepostos);
   } catch (erro) {
     return falhou(erro, formData);
   }
@@ -262,7 +306,9 @@ export async function excluirCliente(
   _formData: FormData,
 ): Promise<EstadoFormulario> {
   try {
-    const { organizacaoId, db } = await contexto();
+    const escopo = await contexto();
+    const { organizacaoId, usuarioId, ehAdmin, db } = escopo;
+    await exigirQueAtende(escopo, id);
 
     const recusa = recusaExcluirCliente(
       await db.pedido.count({ where: { clienteId: id, organizacaoId } }),
@@ -271,9 +317,16 @@ export async function excluirCliente(
 
     const cliente = await db.cliente.findFirst({
       where: { id, organizacaoId },
-      select: { apelido: true, municipio: true },
+      select: { apelido: true, municipio: true, criadoPorId: true },
     });
     if (!cliente) throw new ErroParaUsuario(CLIENTE_SUMIU);
+
+    // O vendedor exclui só o cliente que ele cadastrou; o banco recusa o resto.
+    if (!ehAdmin && cliente.criadoPorId !== usuarioId) {
+      throw new ErroParaUsuario(
+        "Só quem cadastrou este cliente, ou o fornecedor, pode excluí-lo. Se ele parou de comprar, use Inativar.",
+      );
+    }
 
     /*
      * A proposta não impede: ela volta a ser de quem ainda não é cliente.
@@ -346,7 +399,9 @@ export async function excluirCliente(
  * e volta com um clique, quando voltar a comprar.
  */
 async function gravarAlternarAtivoCliente(id: string, _formData: FormData): Promise<void> {
-  const { organizacaoId, db } = await contexto();
+  const escopo = await contexto();
+  const { organizacaoId, db } = escopo;
+  await exigirQueAtende(escopo, id);
 
   const cliente = await db.cliente.findFirst({
     where: { id, organizacaoId },

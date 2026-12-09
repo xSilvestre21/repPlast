@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 
 import { AcaoComRecusa } from "@/components/acao-com-recusa";
 import { Botao, BotaoLink, Cabecalho, Selo } from "@/components/ui";
+import { ehPlanoFornecedor } from "@/lib/planos";
 import { escopoAtual } from "@/lib/sessao";
 
 import { alternarAtivoProduto, atualizarProduto, excluirProduto } from "../acoes";
@@ -18,7 +19,7 @@ export default async function PaginaProduto({
 }: PageProps<"/produtos/[id]">) {
   const { id } = await params;
 
-  const { organizacaoId, ehAdmin, db } = await escopoAtual();
+  const { organizacaoId, usuarioId, ehAdmin, podeCadastrar, plano, db } = await escopoAtual();
 
   const [produto, fornecedores, clientes, propostas, itensDePedido] = await Promise.all([
     db.produto.findFirst({
@@ -40,8 +41,12 @@ export default async function PaginaProduto({
    * já chega editável convida a mexer sem querer num cadastro que sai impresso
    * nos pedidos. Editável só quando se clicou em Editar (`?editar=1`) — e
    * só para o administrador: o preposto consulta o cadastro, não mexe nele.
+   *
+   * No plano Fornecedor o vendedor mexe só no produto que ele cadastrou — a
+   * mesma regra que o banco aplica.
    */
-  const editavel = ehAdmin && parametros.editar === "1";
+  const podeAlterar = ehAdmin || (podeCadastrar && produto.criadoPorId === usuarioId);
+  const editavel = podeAlterar && parametros.editar === "1";
 
   const avisoExclusao =
     "Ele some do catálogo e não pode mais ser lançado em pedidos e propostas." +
@@ -60,7 +65,7 @@ export default async function PaginaProduto({
         descricao={produto.descricao}
         selo={!produto.ativo ? <Selo tom="cancelado">Inativo</Selo> : undefined}
         acao={
-          ehAdmin && (
+          podeAlterar && (
           <div className="flex flex-wrap items-start gap-2">
             {!editavel && (
               <BotaoLink href={`/produtos/${produto.id}?editar=1`} icone={Pencil}>
@@ -101,6 +106,7 @@ export default async function PaginaProduto({
       )}
 
       <FormularioProduto
+        industriaUnica={ehPlanoFornecedor(plano)}
         fornecedores={fornecedores}
         clientes={clientes}
         acao={atualizarProduto.bind(null, produto.id)}

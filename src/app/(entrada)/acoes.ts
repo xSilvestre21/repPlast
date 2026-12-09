@@ -19,7 +19,13 @@ import {
   type EstadoFormulario,
 } from "@/lib/erro-formulario";
 import { mascararTelefone, normalizarCep, somenteDigitos } from "@/lib/mascara";
-import { planoDaUrl, valorMensal, type CodigoPlano } from "@/lib/planos";
+import {
+  COMISSAO_NO_PLANO_FORNECEDOR,
+  ehPlanoFornecedor,
+  planoDaUrl,
+  valorMensal,
+  type CodigoPlano,
+} from "@/lib/planos";
 import { conferirSenha, gerarHashSenha } from "@/lib/senha";
 import { conferirSenhaNova } from "@/lib/senha-nova";
 import { normalizarNomeEscritorio, problemaNoNomeEscritorio } from "@/lib/escritorio-regras";
@@ -648,6 +654,17 @@ export async function cadastrar(
             termosVersao: VERSAO_TERMOS,
           },
         },
+        /*
+         * No plano Fornecedor o escritório É a indústria: ela nasce aqui, na
+         * mesma escrita, com o nome do escritório — e é a única (o banco
+         * recusa a segunda). Os 100% de comissão são a venda inteira: cada
+         * pedido nasce com eles, e o vendedor leva a fatia dele.
+         */
+        ...(ehPlanoFornecedor(plano.codigo) && {
+          fornecedores: {
+            create: { nome: escritorio, comissaoPercentual: COMISSAO_NO_PLANO_FORNECEDOR },
+          },
+        }),
       },
       select: { id: true, usuarios: { select: { id: true } } },
     });

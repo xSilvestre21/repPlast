@@ -105,7 +105,12 @@ export function FaixaKpis({ base }: { base: BaseDosGraficos }) {
 
   return (
     <div className="grid grid-cols-2 lg:grid-cols-4 gap-px bg-filete border border-filete rounded-suave overflow-hidden">
-      {CAIXAS.map(({ chave, rotulo, detalhe }) => {
+      {CAIXAS.map(({ chave, rotulo: rotuloDaCaixa, detalhe: detalheDaCaixa }) => {
+        // No plano Fornecedor, o previsto do administrador é a venda inteira.
+        const vendas = base.planoFornecedor && base.ehAdmin;
+        const rotulo = vendas && chave === "previsto" ? "Vendido" : rotuloDaCaixa;
+        const detalhe =
+          vendas && chave === "diferenca" ? () => "recebido − vendido" : detalheDaCaixa;
         const valor = atual[chave];
         const antes = anterior[chave];
 

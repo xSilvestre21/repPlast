@@ -78,8 +78,14 @@ export interface BaseDosGraficos {
   /** "set/26" e "Setembro de 2026" de cada competência carregada. */
   rotulos: Record<string, { curto: string; longo: string }>;
   ehAdmin: boolean;
-  /** Há gráfico por preposto (admin do plano Plus). */
+  /** Há gráfico por preposto (admin do plano Max ou do Fornecedor). */
   comPreposto: boolean;
+  /**
+   * Plano Fornecedor: uma indústria só (a própria empresa), e o "previsto" do
+   * administrador é a venda inteira — o pedido nasce com 100%. Some o gráfico
+   * por indústria, e os rótulos falam de venda e de vendedor.
+   */
+  planoFornecedor?: boolean;
 
   itens: ItemGrafico[];
   /** Meta vigente em cada competência, em centavos; ausente = sem meta. */

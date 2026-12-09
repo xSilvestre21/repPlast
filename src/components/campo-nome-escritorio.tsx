@@ -20,10 +20,15 @@ export function CampoNomeEscritorio({
   valorInicial = "",
   dica,
   autoFocus,
+  rotulo = "Nome do escritório",
+  placeholder = "Ex.: Silva Representações",
 }: {
   valorInicial?: string;
   dica: string;
   autoFocus?: boolean;
+  /** No plano Fornecedor o escritório é a empresa — e o nome é o dela. */
+  rotulo?: string;
+  placeholder?: string;
 }) {
   const [nome, setNome] = useState(valorInicial);
   const digitado = nome.trim();
@@ -32,9 +37,9 @@ export function CampoNomeEscritorio({
     <div>
       <Campo
         name="escritorio"
-        rotulo="Nome do escritório"
+        rotulo={rotulo}
         dica={dica}
-        placeholder="Ex.: Silva Representações"
+        placeholder={placeholder}
         defaultValue={valorInicial}
         maxLength={TAMANHO_MAXIMO_ESCRITORIO}
         onInput={(evento) => setNome(evento.currentTarget.value)}

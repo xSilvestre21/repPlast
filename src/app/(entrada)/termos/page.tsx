@@ -62,7 +62,7 @@ export default function PaginaTermos() {
           </li>
           <li>
             Cancelando durante o teste, pelo botão “Cancelar a assinatura” (cláusula 8), nada é
-            cobrado. Trocar de plano ou de número de prepostos durante o teste muda o valor da primeira
+            cobrado. Trocar de plano ou o número de prepostos ou de vendedores durante o teste muda o valor da primeira
             cobrança.
           </li>
           <li>

@@ -1,12 +1,14 @@
 "use server";
 
 /**
- * Cadastro de prepostos — a seção que o plano Plus destrava.
+ * Cadastro de prepostos — a seção que o plano Plus destrava. No plano
+ * Fornecedor é a mesma seção, com outro nome: os vendedores da empresa.
  *
  * Toda ação daqui passa por `contextoAdmin()`, e isso é porteiro de aplicação,
  * não a garantia. A garantia é o banco: o RLS recusa usuário de outro
- * escritório, e um trigger recusa preposto em escritório que não seja Plus (ver
- * migrations `planos_papeis_e_representante` e `prepostos_e_permissao_de_industria`).
+ * escritório, e um trigger recusa preposto em escritório sem equipe (ver
+ * migrations `planos_papeis_e_representante`, `prepostos_e_permissao_de_industria`
+ * e `regras_plano_fornecedor`).
  */
 
 import { revalidatePath } from "next/cache";
@@ -23,7 +25,15 @@ import {
 import { normalizarTelefone } from "@/lib/mascara";
 import { exigirNumero } from "@/lib/numero-br";
 import { reduzirNoTeste, subirMensalidade } from "@/lib/mensalidade";
-import { PLANOS, valorMensal } from "@/lib/planos";
+import {
+  type CodigoPlano,
+  ehPlanoFornecedor,
+  type NomesDaEquipe,
+  nomesDaEquipe,
+  PLANOS,
+  temEquipe,
+  valorMensal,
+} from "@/lib/planos";
 import { gerarHashSenha } from "@/lib/senha";
 import { TAMANHO_MINIMO_SENHA } from "@/lib/senha-regras";
 import { escopoAtual } from "@/lib/sessao";
@@ -34,9 +44,9 @@ import { escopoAtual } from "@/lib/sessao";
  */
 export type EstadoFormulario = EstadoBase;
 
-const PREPOSTO_SUMIU =
-  "Este preposto não foi encontrado — ele pode ter sido removido em outra tela. " +
-  "Volte à lista de prepostos e confira.";
+const sumiu = (nomes: NomesDaEquipe) =>
+  `Este ${nomes.um} não foi encontrado — ele pode ter sido removido em outra tela. ` +
+  `Volte à lista de ${nomes.varios} e confira.`;
 
 const SENHA_CURTA =
   `A senha precisa ter pelo menos ${TAMANHO_MINIMO_SENHA} caracteres. ` +
@@ -52,17 +62,18 @@ async function contextoAdmin() {
   const escopo = await escopoAtual();
 
   if (!escopo.ehAdmin) {
+    const nomes = nomesDaEquipe(escopo.plano);
     throw new ErroParaUsuario(
-      "Só quem administra o escritório cuida dos prepostos. Peça a essa pessoa.",
+      `Só quem administra o ${nomes.casa} cuida dos ${nomes.varios}. Peça a essa pessoa.`,
     );
   }
-  if (escopo.plano !== "PLUS") {
+  if (!temEquipe(escopo.plano)) {
     throw new ErroParaUsuario(
       "Prepostos fazem parte do plano Max. Para trocar, use Configurações › Escritório › Plano e mensalidade.",
     );
   }
 
-  return escopo;
+  return { ...escopo, nomes: nomesDaEquipe(escopo.plano) };
 }
 
 /**
@@ -70,7 +81,8 @@ async function contextoAdmin() {
  * ou com o acesso devolvido.
  *
  * O Max cobre 3 prepostos; do quarto em diante cada um soma
- * `precoPrepostoExtra`, já na fatura em aberto. Roda ANTES de gravar: se o
+ * `precoPrepostoExtra`, já na fatura em aberto. No Fornecedor, todo vendedor
+ * soma — o preço é por pessoa. Roda ANTES de gravar: se o
  * Asaas recusar, o preposto não é criado nem reativado — melhor que um
  * preposto trabalhando sem estar na cobrança.
  *
@@ -95,11 +107,7 @@ async function cobrarPrepostoAMais(db: DbOrganizacao, organizacaoId: string): Pr
   // Cancelada, ainda no mês pago: a assinatura do Asaas já foi removida, e o
   // preposto a mais não teria fatura onde entrar.
   if (organizacao.assinatura === "CANCELADA") {
-    throw new ErroParaUsuario(
-      `A assinatura foi cancelada: até o fim do mês já pago, o escritório segue com até ` +
-        `${PLANOS.PLUS.prepostosInclusos} prepostos ativos, os inclusos no Max. Para ter mais, assine de novo ` +
-        "quando o mês terminar.",
-    );
+    throw new ErroParaUsuario(recusaNaCancelada(organizacao.plano));
   }
 
   try {
@@ -107,10 +115,28 @@ async function cobrarPrepostoAMais(db: DbOrganizacao, organizacaoId: string): Pr
   } catch (erro) {
     if (!(erro instanceof ErroAsaas)) throw erro;
     throw new ErroParaUsuario(
-      `Com este, o escritório passa de ${PLANOS.PLUS.prepostosInclusos} prepostos ativos, e não ` +
-        "conseguimos acertar a mensalidade agora. Nada foi alterado — tente de novo em alguns minutos.",
+      ehPlanoFornecedor(organizacao.plano)
+        ? "Cada vendedor soma uma pessoa na mensalidade, e não conseguimos acertar a mensalidade " +
+            "agora. Nada foi alterado — tente de novo em alguns minutos."
+        : `Com este, o escritório passa de ${PLANOS.PLUS.prepostosInclusos} prepostos ativos, e não ` +
+            "conseguimos acertar a mensalidade agora. Nada foi alterado — tente de novo em alguns minutos.",
     );
   }
+}
+
+/** A assinatura cancelada não tem fatura onde a pessoa a mais entraria. */
+function recusaNaCancelada(plano: CodigoPlano): string {
+  if (ehPlanoFornecedor(plano)) {
+    return (
+      "A assinatura foi cancelada: até o fim do mês já pago, a empresa segue com os vendedores " +
+      "ativos que já tem. Para ter mais, assine de novo quando o mês terminar."
+    );
+  }
+  return (
+    `A assinatura foi cancelada: até o fim do mês já pago, o escritório segue com até ` +
+    `${PLANOS.PLUS.prepostosInclusos} prepostos ativos, os inclusos no Max. Para ter mais, assine de novo ` +
+    "quando o mês terminar."
+  );
 }
 
 function lerTexto(valor: FormDataEntryValue | null): string {
@@ -130,21 +156,26 @@ function lerTelefone(valor: FormDataEntryValue | null): string | null {
   return normalizarTelefone(lerTexto(valor));
 }
 
-/** Fatia da comissão, em percentual DELA. Vazio vale zero — preposto sem acordo ainda. */
-function lerPercentual(formData: FormData): string | null {
-  const numero = exigirNumero(formData, "comissaoPercentualPadrao", "o percentual da comissão", {
-    min: 0,
-    max: 100,
-    exemplo: "50",
-  });
+/**
+ * Fatia da comissão, em percentual DELA. Vazio vale zero — preposto sem acordo
+ * ainda. No plano Fornecedor a comissão do pedido é a venda inteira (100%), e
+ * a mesma fatia é o percentual da venda: 5 quer dizer 5% do valor dos produtos.
+ */
+function lerPercentual(formData: FormData, plano: CodigoPlano): string | null {
+  const numero = exigirNumero(
+    formData,
+    "comissaoPercentualPadrao",
+    ehPlanoFornecedor(plano) ? "o percentual da comissão sobre a venda" : "o percentual da comissão",
+    { min: 0, max: 100, exemplo: ehPlanoFornecedor(plano) ? "5" : "50" },
+  );
   return numero === null ? null : String(numero);
 }
 
 /** O nome é o único campo obrigatório da ficha. */
-function exigirNome(formData: FormData): string {
+function exigirNome(formData: FormData, nomes: NomesDaEquipe): string {
   const nome = lerTexto(formData.get("nome"));
   if (!nome) {
-    throw new ErroDeCampo("nome", "Informe o nome do preposto — ele assina as propostas dele.");
+    throw new ErroDeCampo("nome", `Informe o nome do ${nomes.um} — ele assina as propostas dele.`);
   }
   return nome;
 }
@@ -155,16 +186,22 @@ function exigirNome(formData: FormData): string {
  * O id que não é de uma indústria deste escritório é descartado em silêncio —
  * só chega assim um formulário adulterado, e o RLS recusaria a gravação de
  * todo jeito.
+ *
+ * No plano Fornecedor não há o que marcar: a indústria é uma só, a própria
+ * empresa, e todo vendedor trabalha com ela. Marcá-la é o que deixa o banco
+ * aceitar o pedido dele (`industria_marcada`) e mostrar os produtos.
  */
 async function gravarIndustrias(
   db: DbOrganizacao,
   organizacaoId: string,
   usuarioId: string,
   formData: FormData,
+  plano: CodigoPlano,
 ) {
   const marcadas = formData.getAll("fornecedorId").map(String);
-  const validas =
-    marcadas.length === 0
+  const validas = ehPlanoFornecedor(plano)
+    ? await db.fornecedor.findMany({ where: { organizacaoId }, select: { id: true } })
+    : marcadas.length === 0
       ? []
       : await db.fornecedor.findMany({
           where: { organizacaoId, id: { in: marcadas } },
@@ -187,14 +224,14 @@ export async function inscreverPreposto(
   let destino: string;
 
   try {
-    const { organizacaoId, db } = await contextoAdmin();
+    const { organizacaoId, db, plano, nomes } = await contextoAdmin();
 
-    const nome = exigirNome(formData);
+    const nome = exigirNome(formData, nomes);
     const email = lerTexto(formData.get("email")).toLowerCase();
     const senha = lerTexto(formData.get("senha"));
 
     if (!email) {
-      throw new ErroDeCampo("email", "Informe o e-mail do preposto — é o login dele no sistema.");
+      throw new ErroDeCampo("email", `Informe o e-mail do ${nomes.um} — é o login dele no sistema.`);
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       throw new ErroDeCampo(
@@ -203,7 +240,7 @@ export async function inscreverPreposto(
       );
     }
 
-    const comissaoPercentualPadrao = lerPercentual(formData);
+    const comissaoPercentualPadrao = lerPercentual(formData, plano);
 
     if (senha.length < TAMANHO_MINIMO_SENHA) throw new ErroDeCampo("senha", SENHA_CURTA);
 
@@ -219,7 +256,7 @@ export async function inscreverPreposto(
     if (jaExiste) {
       throw new ErroDeCampo(
         "email",
-        "Este e-mail já é o login de outra pessoa no sistema. Use outro e-mail para o preposto.",
+        `Este e-mail já é o login de outra pessoa no sistema. Use outro e-mail para o ${nomes.um}.`,
       );
     }
 
@@ -242,7 +279,7 @@ export async function inscreverPreposto(
       select: { id: true },
     });
 
-    await gravarIndustrias(db, organizacaoId, preposto.id, formData);
+    await gravarIndustrias(db, organizacaoId, preposto.id, formData, plano);
 
     destino = `/prepostos/${preposto.id}`;
   } catch (erro) {
@@ -260,9 +297,9 @@ export async function atualizarPreposto(
   formData: FormData,
 ): Promise<EstadoFormulario> {
   try {
-    const { organizacaoId, db } = await contextoAdmin();
+    const { organizacaoId, db, plano, nomes } = await contextoAdmin();
 
-    const nome = exigirNome(formData);
+    const nome = exigirNome(formData, nomes);
 
     const { count } = await db.usuario.updateMany({
       where: { id, organizacaoId, papel: "REPRESENTANTE" },
@@ -270,13 +307,13 @@ export async function atualizarPreposto(
         nome,
         sobrenome: lerOpcional(formData.get("sobrenome")),
         telefone: lerTelefone(formData.get("telefone")),
-        comissaoPercentualPadrao: lerPercentual(formData),
+        comissaoPercentualPadrao: lerPercentual(formData, plano),
       },
     });
 
-    if (count === 0) throw new ErroParaUsuario(PREPOSTO_SUMIU);
+    if (count === 0) throw new ErroParaUsuario(sumiu(nomes));
 
-    await gravarIndustrias(db, organizacaoId, id, formData);
+    await gravarIndustrias(db, organizacaoId, id, formData, plano);
   } catch (erro) {
     return falhou(erro, formData);
   }
@@ -295,14 +332,14 @@ export async function atualizarPreposto(
  * não espera o cookie dele vencer.
  */
 async function gravarAlternarAtivoPreposto(id: string, _formData: FormData): Promise<void> {
-  const { organizacaoId, db } = await contextoAdmin();
+  const { organizacaoId, db, nomes } = await contextoAdmin();
 
   const preposto = await db.usuario.findFirst({
     where: { id, organizacaoId, papel: "REPRESENTANTE" },
     select: { ativo: true },
   });
 
-  if (!preposto) throw new ErroParaUsuario(PREPOSTO_SUMIU);
+  if (!preposto) throw new ErroParaUsuario(sumiu(nomes));
 
   if (!preposto.ativo) await cobrarPrepostoAMais(db, organizacaoId);
 
@@ -329,6 +366,11 @@ async function gravarAlternarAtivoPreposto(id: string, _formData: FormData): Pro
  * Mexe só nos vínculos DESTE preposto — um cliente pode ser de vários, e
  * marcar aqui não tira o cliente de ninguém. O id que não é de cliente deste
  * escritório é descartado; o RLS recusaria o vínculo de todo jeito.
+ *
+ * Apaga só os vínculos que saem, em vez de apagar todos e gravar de novo: no
+ * plano Fornecedor, perder o vínculo com o cliente que cadastrou tira do
+ * vendedor também a autoria (trigger `cliente_deixa_o_autor`) — e salvar a
+ * lista sem mexer num cliente não pode tirar dele o que é dele.
  */
 export async function definirClientesDoPreposto(
   id: string,
@@ -336,12 +378,12 @@ export async function definirClientesDoPreposto(
   formData: FormData,
 ): Promise<EstadoFormulario> {
   try {
-    const { organizacaoId, db } = await contextoAdmin();
+    const { organizacaoId, db, nomes } = await contextoAdmin();
 
     const preposto = await db.usuario.count({
       where: { id, organizacaoId, papel: "REPRESENTANTE" },
     });
-    if (preposto === 0) throw new ErroParaUsuario(PREPOSTO_SUMIU);
+    if (preposto === 0) throw new ErroParaUsuario(sumiu(nomes));
 
     const marcados = formData.getAll("clienteId").map(String);
     const validos =
@@ -352,11 +394,13 @@ export async function definirClientesDoPreposto(
             select: { id: true },
           });
 
-    await db.clientePreposto.deleteMany({ where: { usuarioId: id } });
+    const ficam = validos.map((c) => c.id);
+    await db.clientePreposto.deleteMany({ where: { usuarioId: id, clienteId: { notIn: ficam } } });
 
-    if (validos.length > 0) {
+    if (ficam.length > 0) {
       await db.clientePreposto.createMany({
-        data: validos.map((c) => ({ clienteId: c.id, usuarioId: id })),
+        data: ficam.map((clienteId) => ({ clienteId, usuarioId: id })),
+        skipDuplicates: true,
       });
     }
   } catch (erro) {

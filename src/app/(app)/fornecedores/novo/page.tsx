@@ -1,5 +1,8 @@
 import { SoAdministrador } from "@/components/so-administrador";
 import { Cabecalho } from "@/components/ui";
+import { redirect } from "next/navigation";
+
+import { ehPlanoFornecedor } from "@/lib/planos";
 import { escopoAtual } from "@/lib/sessao";
 
 import { criarFornecedor } from "../acoes";
@@ -9,8 +12,13 @@ import { Factory } from "lucide-react";
 import { Pagina } from "@/components/pagina";
 
 export default async function PaginaNovoFornecedor() {
+  const { ehAdmin, plano } = await escopoAtual();
+
+  // No plano Fornecedor a indústria é uma só, a própria empresa.
+  if (ehPlanoFornecedor(plano)) redirect("/fornecedores");
+
   // Cadastro é do administrador; o preposto que chega por link fica sabendo.
-  if (!(await escopoAtual()).ehAdmin) {
+  if (!ehAdmin) {
     return (
       <SoAdministrador
         oQue="Cadastrar indústria é com o administrador do escritório."

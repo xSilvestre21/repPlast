@@ -17,7 +17,7 @@ import { FormularioCadastro } from "../formulario";
 /**
  * Criar escritório, em dois passos: escolher o plano, depois preencher.
  *
- * O plano mora na URL (`?plano=solo|max`), e não num estado de tela: o link
+ * O plano mora na URL (`?plano=solo|max|fornecedor`), e não num estado de tela: o link
  * dos cartões da landing cai direto no segundo passo, o "voltar" do navegador
  * volta aos cartões, e um recarregar no meio não perde a escolha.
  */
@@ -57,8 +57,9 @@ function PassoPlanos() {
           Escolha o plano do seu escritório
         </h1>
         <p className="mt-4 text-realce text-tinta-2">
-          {DIAS_DE_TESTE} dias grátis para testar, sem taxa de implantação e sem fidelidade. Dá
-          para trocar de plano depois.
+          {DIAS_DE_TESTE} dias grátis para testar, sem taxa de implantação e sem fidelidade. Entre o
+          Solo e o Max dá para trocar depois; o Fornecedor, para quem vende a própria produção, fica
+          sendo o plano da empresa.
         </p>
       </div>
 
@@ -75,6 +76,9 @@ function PassoCadastro({ plano }: { plano: Plano }) {
   // saem do dia de hoje a cada visita, e não do dia do build.
   const datas = datasDoTeste();
   const valor = MOEDA.format(plano.precoMensal.toNumber());
+  // No Fornecedor o preço é por pessoa: o valor acima é o de quem cadastra, e
+  // cada vendedor inscrito depois soma outro igual.
+  const porPessoa = plano.porPessoa;
 
   return (
     <div
@@ -85,7 +89,7 @@ function PassoCadastro({ plano }: { plano: Plano }) {
       <section className="palco min-w-0 lg:sticky lg:top-24">
         <p className="rotulo text-carimbo">Passo 2 de 2</p>
         <h1 className="mt-3 text-titulo font-extrabold text-tinta text-balance">
-          Criar meu escritório
+          {porPessoa ? "Criar a conta da empresa" : "Criar meu escritório"}
         </h1>
         <p className="mt-4 text-realce text-tinta-2 leading-relaxed max-w-md">
           Preencha os dados e cadastre o cartão. O sistema abre na hora, e a primeira cobrança só
@@ -102,7 +106,7 @@ function PassoCadastro({ plano }: { plano: Plano }) {
             </div>
             <p className="text-right">
               <span className="text-medio font-bold text-tinta numerico">{valor}</span>
-              <span className="text-mini text-tinta-2">/mês</span>
+              <span className="text-mini text-tinta-2">{porPessoa ? "/mês por pessoa" : "/mês"}</span>
               <span className="block text-mini text-tinta-2">
                 a partir de {datas.cobranca}
               </span>
@@ -137,7 +141,9 @@ function PassoCadastro({ plano }: { plano: Plano }) {
         <Cartao marcada className="px-6 py-8 sm:px-8 sm:py-9">
           <h2 className="text-forte font-bold tracking-[-0.025em] leading-none">Seus dados</h2>
           <p className="text-corpo text-tinta-2 mt-2.5 mb-7 leading-relaxed">
-            Leva menos de um minuto. Você entra como administrador do escritório.
+            {porPessoa
+              ? "Leva menos de um minuto. Você entra como administrador da empresa, e inscreve os vendedores depois."
+              : "Leva menos de um minuto. Você entra como administrador do escritório."}
           </p>
           <FormularioCadastro acao={cadastrar} plano={plano.slug} teste={{ ...datas, valor }} />
           <LinkEntrar />

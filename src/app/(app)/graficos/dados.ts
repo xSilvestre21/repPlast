@@ -25,6 +25,7 @@ import { clientesSumidos } from "@/lib/positivacao";
 
 import { nomeDoMes, rotuloCurtoDoMes } from "@/components/navegador-mes";
 import { nomeCompleto } from "@/lib/nome-usuario";
+import { type CodigoPlano, ehPlanoFornecedor, temEquipe } from "@/lib/planos";
 
 import {
   clientesComUltimaCompra,
@@ -67,8 +68,15 @@ export interface DadosDosGraficos {
 
   porIndustria: ItemBarra[];
   porCliente: ItemBarra[];
-  /** `null` fora do plano Plus com papel de administrador. */
+  /** `null` fora do plano Max (ou do Fornecedor) com papel de administrador. */
   porPreposto: ItemBarra[] | null;
+  /**
+   * Plano Fornecedor: uma indústria só, e o previsto do administrador é a
+   * venda inteira. O relatório tira a seção por indústria e fala de vendedor.
+   */
+  planoFornecedor: boolean;
+  /** Quem olha é o administrador: o relatório diz "Vendido" no plano Fornecedor. */
+  ehAdmin: boolean;
   perdidos: ItemBarra[];
 
   serieMensal: PontoSerie[];
@@ -93,7 +101,7 @@ export async function carregarDadosDosGraficos(
   opcoes: {
     ehAdmin: boolean;
     usuarioId: string;
-    plano: string;
+    plano: CodigoPlano;
     competencia: string;
     meses: number;
     dias: number;
@@ -201,6 +209,8 @@ export async function carregarDadosDosGraficos(
     resumo,
     vista,
     pedidosDoMes: contarPedidos(pedidos),
+    planoFornecedor: ehPlanoFornecedor(plano),
+    ehAdmin,
 
     porIndustria: agrupar(
       pedidos,
@@ -230,7 +240,7 @@ export async function carregarDadosDosGraficos(
      * no HTML, nem no PDF, nem no payload que o navegador recebe.
      */
     porPreposto:
-      ehAdmin && plano === "PLUS"
+      ehAdmin && temEquipe(plano)
         ? agrupar(
             pedidos,
             (pedido) => prepostoDoPedido(pedido)?.id ?? null,
@@ -331,14 +341,14 @@ export async function carregarBaseDosGraficos(
   opcoes: {
     ehAdmin: boolean;
     usuarioId: string;
-    plano: string;
+    plano: CodigoPlano;
     competencia: string;
     agora: number;
   },
 ): Promise<BaseDosGraficos> {
   const { ehAdmin, usuarioId, plano, competencia, agora } = opcoes;
   const doPreposto = ehAdmin ? null : usuarioId;
-  const comPreposto = ehAdmin && plano === "PLUS";
+  const comPreposto = ehAdmin && temEquipe(plano);
 
   const competencias = Array.from({ length: MESES_DA_BASE }, (_, i) =>
     deslocarCompetencia(competencia, -(MESES_DA_BASE - 1 - i)),
@@ -393,6 +403,7 @@ export async function carregarBaseDosGraficos(
     ),
     ehAdmin,
     comPreposto,
+    planoFornecedor: ehPlanoFornecedor(plano),
     itens,
     metas: metasPorMes,
     cancelados: cancelados.map((pedido) => ({

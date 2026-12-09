@@ -49,6 +49,7 @@ export function NaoPago({
   marcar,
   desmarcar,
   aoSalvar,
+  quem = "a indústria",
 }: {
   /** "o pedido" ou "a parcela" — o sujeito das frases. */
   oQue: "o pedido" | "a parcela";
@@ -64,7 +65,10 @@ export function NaoPago({
   desmarcar: Acao;
   /** Salvou: a frase que a linha mostra depois que a janela fecha. */
   aoSalvar: (aviso: string) => void;
+  /** Quem paga: "a indústria", ou "o cliente" no plano Fornecedor. */
+  quem?: "a indústria" | "o cliente";
 }) {
+  const Quem = quem === "o cliente" ? "O cliente" : "A indústria";
   const [estado, enviar, salvando] = useActionState(marcar, {});
   const [estadoDesmarcar, enviarDesmarcar, desmarcando] = useActionState(desmarcar, {});
 
@@ -150,13 +154,13 @@ export function NaoPago({
         <p className="text-corpo text-tinta-2 leading-relaxed">
           {atraso.para ? (
             <>
-              {Sujeito} é de <strong className="text-tinta">{doMes}</strong>, mas a indústria pagou em{" "}
+              {Sujeito} é de <strong className="text-tinta">{doMes}</strong>, mas {quem} pagou em{" "}
               <strong className="text-tinta">{nomeDaCompetencia(atraso.para)}</strong> — é nesse mês que a
               comissão conta.
             </>
           ) : (
             <>
-              {Sujeito} já tem acerto lançado, então a indústria pagou. Para marcar como{" "}
+              {Sujeito} já tem acerto lançado, então {quem} pagou. Para marcar como{" "}
               {feminino ? "não paga" : "não pago"}, apague antes o acerto: toque em “Voltar”, escolha “
               {feminino ? "Recebi esta parcela" : "Recebi"}” e use o botão “Desfazer acerto”.
             </>
@@ -171,7 +175,7 @@ export function NaoPago({
   return (
     <Formulario estado={estado} action={enviar} className="space-y-4">
       <Escolhas
-        nome="Quando a indústria vai pagar"
+        nome={`Quando ${quem} vai pagar`}
         atual={quando}
         aoEscolher={setQuando}
         opcoes={[
@@ -179,13 +183,16 @@ export function NaoPago({
             valor: "sem-previsao",
             icone: CircleHelp,
             titulo: "Ainda não sei quando",
-            descricao: `Fica em ${nomeCurtoDaCompetencia(mesNatural, hoje)} como pendente, até a indústria pagar.`,
+            descricao: `Fica em ${nomeCurtoDaCompetencia(mesNatural, hoje)} como pendente, até ${quem} pagar.`,
           },
           {
             valor: "mes",
             icone: CalendarClock,
             titulo: "Já sei o mês",
-            descricao: "A comissão passa a contar no mês em que a indústria vai pagar.",
+            descricao:
+              quem === "o cliente"
+                ? "O valor passa a contar no mês em que o cliente vai pagar."
+                : "A comissão passa a contar no mês em que a indústria vai pagar.",
           },
         ]}
       />
@@ -197,7 +204,7 @@ export function NaoPago({
       {quando === "mes" && (
         <CampoMes
           name="mes"
-          rotulo="A indústria vai pagar em"
+          rotulo={`${Quem} vai pagar em`}
           defaultValue={mes}
           onChange={setMes}
           hoje={hoje}
@@ -221,7 +228,7 @@ export function NaoPago({
             “Pagamento adiado”, mas a comissão de{" "}
             <span className="numerico">{formatarMoeda(previsto)}</span> sai da soma desse mês e passa a contar
             em <strong className="text-tinta">{nomeDaCompetencia(mes)}</strong>. É lá que você lança o acerto
-            quando a indústria pagar.
+            quando {quem} pagar.
           </>
         ) : (
           <>

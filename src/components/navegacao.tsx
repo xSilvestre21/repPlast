@@ -174,13 +174,19 @@ const ITENS_PRINCIPAIS: { href: string; rotulo: string; grupo: Grupo; icone: Luc
  * de vez em quando e, por último, a ajuda — onde se procura quando o resto não
  * respondeu.
  *
- * Prepostos só aparece para o administrador de um escritório Plus.
+ * Prepostos só aparece para o administrador de um escritório com equipe — no
+ * plano Fornecedor, com o nome de Vendedores.
  */
-function itensDoMenu(mostrarPrepostos: boolean): { href: string; rotulo: string }[] {
+function itensDoMenu(
+  mostrarPrepostos: boolean,
+  planoFornecedor: boolean,
+): { href: string; rotulo: string }[] {
   return [
     { href: "/comissoes", rotulo: "Comissões" },
     { href: "/graficos", rotulo: "Gráficos" },
-    ...(mostrarPrepostos ? [{ href: "/prepostos", rotulo: "Prepostos" }] : []),
+    ...(mostrarPrepostos
+      ? [{ href: "/prepostos", rotulo: planoFornecedor ? "Vendedores" : "Prepostos" }]
+      : []),
     { href: "/configuracoes", rotulo: "Configurações" },
     { href: "/ajuda", rotulo: "Ajuda" },
   ];
@@ -539,16 +545,26 @@ export function Navegacao({
   nomeUsuario,
   nomeOrganizacao,
   mostrarPrepostos = false,
+  planoFornecedor = false,
 }: {
   nomeUsuario: string;
   nomeOrganizacao: string;
   mostrarPrepostos?: boolean;
+  /**
+   * Plano Fornecedor: a aba de indústrias leva à ficha da própria empresa — a
+   * única —, e por isso se chama "Fornecedor", no singular.
+   */
+  planoFornecedor?: boolean;
 }) {
   const caminho = usePathname();
-  const itens = ITENS_PRINCIPAIS;
+  const itens = planoFornecedor
+    ? ITENS_PRINCIPAIS.map((item) =>
+        item.href === "/fornecedores" ? { ...item, rotulo: "Fornecedor" } : item,
+      )
+    : ITENS_PRINCIPAIS;
   const indiceAtual = itens.findIndex((item) => estaAtivo(item.href, caminho));
   const indicePainel = itens.findIndex((item) => item.grupo === "inicio");
-  const itensMenu = itensDoMenu(mostrarPrepostos);
+  const itensMenu = itensDoMenu(mostrarPrepostos, planoFornecedor);
 
   return (
     <header className="sticky top-0 z-40 barra-topo">

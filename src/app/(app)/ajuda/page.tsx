@@ -2,6 +2,7 @@ import { LifeBuoy } from "lucide-react";
 
 import { Pagina } from "@/components/pagina";
 import { Cabecalho } from "@/components/ui";
+import { temEquipe } from "@/lib/planos";
 import { escopoAtual } from "@/lib/sessao";
 
 import { Ajuda } from "./ajuda";
@@ -17,7 +18,7 @@ export const metadata = { title: "Ajuda" };
  */
 export default async function PaginaAjuda() {
   const { ehAdmin, plano } = await escopoAtual();
-  const temas = temasPara({ ehAdmin, temPrepostos: plano === "PLUS" });
+  const temas = temasPara({ ehAdmin, temPrepostos: temEquipe(plano) });
 
   return (
     <Pagina>

@@ -80,10 +80,10 @@ export function CartaoPrepostos({ base }: { base: BaseDosGraficos }) {
       somarPor(
         doPeriodo,
         (i) => i.prepostoId,
-        (i) => base.prepostos.find((p) => p.id === i.prepostoId)?.nome ?? "Preposto",
+        (i) => base.prepostos.find((p) => p.id === i.prepostoId)?.nome ?? (base.planoFornecedor ? "Vendedor" : "Preposto"),
         (i) => doPreposto(i, metrica, medida),
       ).filter((f) => f.valor > 0),
-    [doPeriodo, base.prepostos, metrica, medida],
+    [doPeriodo, base.prepostos, base.planoFornecedor, metrica, medida],
   );
   const total = ranking.reduce((acc, f) => acc + f.valor, 0);
 
@@ -139,13 +139,23 @@ export function CartaoPrepostos({ base }: { base: BaseDosGraficos }) {
 
   return (
     <CartaoGrafico
-      titulo="Comissão por preposto"
+      titulo={base.planoFornecedor ? "Por vendedor" : "Comissão por preposto"}
       subtitulo={`${descreverPeriodo(base, meses)} · ${moedaDe(total)} ${
-        medida === "fatia" ? "de fatia dos prepostos" : "gerados pelos prepostos"
+        base.planoFornecedor
+          ? medida === "fatia"
+            ? "de comissão dos vendedores"
+            : "vendidos pelos vendedores"
+          : medida === "fatia"
+            ? "de fatia dos prepostos"
+            : "gerados pelos prepostos"
       }`}
       icone={UserRound}
       tom="mar"
-      vazio={ranking.length === 0 ? "Nenhum pedido deste período está creditado a um preposto." : null}
+      vazio={
+        ranking.length === 0
+          ? `Nenhum pedido deste período está creditado a um ${base.planoFornecedor ? "vendedor" : "preposto"}.`
+          : null
+      }
       controles={
         <>
           <SeletorVisao
@@ -164,8 +174,8 @@ export function CartaoPrepostos({ base }: { base: BaseDosGraficos }) {
             atual={medida}
             aoEscolher={setMedida}
             opcoes={[
-              { valor: "fatia", rotulo: "Fatia dele", icone: UserRound },
-              { valor: "gerada", rotulo: "Comissão gerada", icone: BarChart3 },
+              { valor: "fatia", rotulo: base.planoFornecedor ? "Comissão dele" : "Fatia dele", icone: UserRound },
+              { valor: "gerada", rotulo: base.planoFornecedor ? "Vendido" : "Comissão gerada", icone: BarChart3 },
             ]}
           />
         </>

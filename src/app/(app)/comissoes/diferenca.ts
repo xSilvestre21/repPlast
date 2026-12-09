@@ -40,8 +40,11 @@ export function explicarDiferenca({
   nosAcertados: Decimal.Value;
   /** Quantos pedidos ainda não foram pagos. */
   pendentes: number;
-  /** Quem pagou: "as indústrias", ou "a indústria" no mês de uma só. */
-  quem?: "as indústrias" | "a indústria";
+  /**
+   * Quem pagou: "as indústrias", ou "a indústria" no mês de uma só. No plano
+   * Fornecedor quem paga é o cliente: "os clientes".
+   */
+  quem?: "as indústrias" | "a indústria" | "os clientes";
 }): string {
   const total = new Decimal(diferenca);
   const falta = new Decimal(aAcertar);

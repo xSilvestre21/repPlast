@@ -39,6 +39,7 @@ import { hojeIso, somarDias } from "@/lib/calendario";
 import { competenciaDe, metaVigente, progressoDaMeta } from "@/lib/comissao";
 import { metasDoUsuario, pedidosDaCompetencia, resumirComissao } from "@/lib/comissao-consulta";
 import { clientesSumidos } from "@/lib/positivacao";
+import { ehPlanoFornecedor } from "@/lib/planos";
 import { escopoAtual, sessaoAtual } from "@/lib/sessao";
 import { nomeCompleto } from "@/lib/nome-usuario";
 
@@ -59,7 +60,7 @@ export default async function Painel({ searchParams }: PageProps<"/">) {
   const parametros = await searchParams;
   const dias = CORTES.includes(Number(parametros.dias)) ? Number(parametros.dias) : CORTE_PADRAO;
 
-  const { organizacaoId, db, ehAdmin, usuarioId } = await escopoAtual();
+  const { organizacaoId, db, ehAdmin, usuarioId, plano } = await escopoAtual();
 
   // O primeiro nome, como se cumprimenta alguém: "Olá, Davi!", e não o nome
   // inteiro do cadastro. `sessaoAtual` é memoizada por requisição — a mesma
@@ -351,7 +352,11 @@ export default async function Painel({ searchParams }: PageProps<"/">) {
                   de Comissões é outro número, e não podia ter o mesmo nome. */}
               <Chip>
                 <span className="pulso" aria-hidden="true" />
-                Comissão prevista de {MES.format(new Date())}
+                {/* No plano Fornecedor o dono não ganha comissão: fica com a
+                    venda menos a parte dos vendedores. */}
+                {ehAdmin && ehPlanoFornecedor(plano)
+                  ? `Previsto para a empresa em ${MES.format(new Date())}`
+                  : `Comissão prevista de ${MES.format(new Date())}`}
               </Chip>
 
               {/*

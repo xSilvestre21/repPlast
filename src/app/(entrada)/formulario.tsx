@@ -13,6 +13,7 @@ import { useCampoDoFormulario } from "@/components/contexto-formulario";
 import { EnderecoCobranca } from "@/components/entrada/endereco-cobranca";
 import { ErroGeral, Formulario } from "@/components/formulario";
 import { Botao, Campo, CampoSenha } from "@/components/ui";
+import type { Plano } from "@/lib/planos";
 import { TAMANHO_MINIMO_SENHA } from "@/lib/senha-regras";
 
 import type { EstadoFormulario } from "./acoes";
@@ -152,7 +153,7 @@ export function FormularioCadastro({
   teste,
 }: {
   acao: Acao;
-  plano: "solo" | "max";
+  plano: Plano["slug"];
   teste: DatasDoCadastro;
 }) {
   const [estado, enviar, enviando] = useActionState(acao, {});
@@ -168,14 +169,27 @@ export function FormularioCadastro({
     <Formulario estado={estado} action={enviar} className="space-y-4">
       <input type="hidden" name="plano" value={plano} />
 
-      <CampoNomeEscritorio
-        dica={
-          "Vira a marca do RepPlast: aparece no topo de todas as telas, como um logo. Prefira um " +
-          "nome curto — até uns 12 caracteres fica no tamanho cheio; até 25 costuma caber. Dá para " +
-          "trocar depois em Configurações."
-        }
-        autoFocus
-      />
+      {plano === "fornecedor" ? (
+        <CampoNomeEscritorio
+          rotulo="Nome da empresa"
+          placeholder="Ex.: Plásticos Silva"
+          dica={
+            "É o nome da sua empresa no sistema: aparece no topo de todas as telas e é a indústria " +
+            "dos pedidos dos seus vendedores. Prefira um nome curto — até uns 12 caracteres fica no " +
+            "tamanho cheio; até 25 costuma caber. Dá para trocar depois em Configurações."
+          }
+          autoFocus
+        />
+      ) : (
+        <CampoNomeEscritorio
+          dica={
+            "Vira a marca do RepPlast: aparece no topo de todas as telas, como um logo. Prefira um " +
+            "nome curto — até uns 12 caracteres fica no tamanho cheio; até 25 costuma caber. Dá para " +
+            "trocar depois em Configurações."
+          }
+          autoFocus
+        />
+      )}
       {/*
         Nome e sobrenome em caixas separadas, como em Configurações: numa caixa
         só, um nome composto ("Maria Clara") passava por nome completo, e o

@@ -12,7 +12,7 @@ import { ListaClientes } from "./lista";
 
 export default async function PaginaClientes({ searchParams }: PageProps<"/clientes">) {
   const escopo = await escopoAtual();
-  const { organizacaoId, ehAdmin, db } = escopo;
+  const { organizacaoId, podeCadastrar, db } = escopo;
   // Sem filtro na URL, a busca que a pessoa deixou nesta seção (`busca-lembrada.ts`).
   const parametros = await parametrosDaLista("clientes", await searchParams);
 
@@ -41,8 +41,9 @@ export default async function PaginaClientes({ searchParams }: PageProps<"/clien
           selo={<ContagemDaLista singular="cliente" plural="clientes" />}
           descricao="Os dados fiscais daqui saem impressos no cabeçalho de todo pedido."
           acao={
-            // Cadastro é do administrador; o preposto consulta.
-            ehAdmin && (
+            // Cadastro é do administrador; o preposto consulta. No plano
+            // Fornecedor o vendedor também cadastra.
+            podeCadastrar && (
               <BotaoLink href="/clientes/novo" icone={Plus}>
                 Novo cliente
               </BotaoLink>

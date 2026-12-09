@@ -24,6 +24,7 @@ export function FormularioNovoPedido({
   acao,
   rotuloEnvio = "Criar pedido",
   comAmostra = false,
+  industriaUnica = false,
 }: {
   clientes: Opcao[];
   fornecedores: Opcao[];
@@ -31,6 +32,11 @@ export function FormularioNovoPedido({
   rotuloEnvio?: string;
   /** Só o pedido pergunta se é amostra; a proposta é sempre de venda. */
   comAmostra?: boolean;
+  /**
+   * Plano Fornecedor: a indústria é a própria empresa, a única — não há o que
+   * escolher, e ela vai num campo oculto.
+   */
+  industriaUnica?: boolean;
 }) {
   const [estado, enviar, enviando] = useActionState(acao, {});
 
@@ -39,8 +45,12 @@ export function FormularioNovoPedido({
 
       <SecaoCartao
         icone={Handshake}
-        titulo="Para quem e de quem"
-        descricao="Vai para uma única indústria — é ela que fatura e é dela a comissão. Se o cliente quer produtos de duas, são dois documentos."
+        titulo={industriaUnica ? "Para quem" : "Para quem e de quem"}
+        descricao={
+          industriaUnica
+            ? "O cliente deste pedido. O IPI da empresa fica congelado nele."
+            : "Vai para uma única indústria — é ela que fatura e é dela a comissão. Se o cliente quer produtos de duas, são dois documentos."
+        }
       >
         <div className="grid gap-4 sm:grid-cols-2">
           <SelecaoBuscavel
@@ -52,14 +62,18 @@ export function FormularioNovoPedido({
             placeholder="Digite para achar…"
           />
 
-          <SelecaoBuscavel
-            name="fornecedorId"
-            rotulo="Indústria"
-            required
-            opcoes={fornecedores}
-            defaultValue={fornecedores.length === 1 ? fornecedores[0].id : ""}
-            dica="O IPI e a comissão dela ficam congelados neste pedido."
-          />
+          {industriaUnica && fornecedores.length === 1 ? (
+            <input type="hidden" name="fornecedorId" value={fornecedores[0].id} />
+          ) : (
+            <SelecaoBuscavel
+              name="fornecedorId"
+              rotulo="Indústria"
+              required
+              opcoes={fornecedores}
+              defaultValue={fornecedores.length === 1 ? fornecedores[0].id : ""}
+              dica="O IPI e a comissão dela ficam congelados neste pedido."
+            />
+          )}
         </div>
 
         {comAmostra && (

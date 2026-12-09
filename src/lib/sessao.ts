@@ -19,6 +19,7 @@ import { assinaturaLiberada, type SituacaoAssinatura } from "./acesso-assinatura
 import { type Ator, dbAdministrativo, dbParaOrganizacao } from "./db";
 import { ErroParaUsuario } from "./erro-formulario";
 import { nomeCompleto } from "./nome-usuario";
+import { ehPlanoFornecedor, type CodigoPlano } from "./planos";
 import { COOKIE_ENTROU } from "./aba";
 import { criarToken, lerToken, precisaRenovar, type TokenLido } from "./token-sessao";
 
@@ -47,7 +48,7 @@ export interface Sessao {
   email: string;
   papel: "ADMIN" | "REPRESENTANTE";
   /// Plano do escritório. Decide se as telas de preposto existem.
-  plano: "PADRAO" | "PLUS";
+  plano: CodigoPlano;
   /// Só ATIVA usa o sistema — e CANCELADA até `acessoAte`; o resto vai para
   /// `/assinatura` (`lib/acesso-assinatura.ts`).
   assinatura: SituacaoAssinatura;
@@ -214,6 +215,8 @@ export async function escopoAtual(): Promise<{
   papel: Ator["papel"];
   ehAdmin: boolean;
   plano: Sessao["plano"];
+  /** Cria cliente e produto: o administrador, e no plano Fornecedor o vendedor também. */
+  podeCadastrar: boolean;
   db: ReturnType<typeof dbParaOrganizacao>;
 }> {
   const sessao = await sessaoComAssinatura();
@@ -224,6 +227,7 @@ export async function escopoAtual(): Promise<{
     papel: sessao.papel,
     ehAdmin: sessao.papel === "ADMIN",
     plano: sessao.plano,
+    podeCadastrar: podeCadastrar(sessao),
     db: dbParaOrganizacao(sessao.organizacaoId, {
       usuarioId: sessao.usuarioId,
       papel: sessao.papel,
@@ -239,6 +243,28 @@ export async function exigirAdmin(): Promise<void> {
   if (sessao.papel !== "ADMIN") {
     throw new ErroParaUsuario(
       "Só quem administra o escritório pode fazer isso. Peça a essa pessoa, ou entre com a conta de administrador.",
+    );
+  }
+}
+
+/**
+ * Quem cadastra cliente e produto. No Solo e no Max é só o administrador — o
+ * preposto consulta o que atende; no plano Fornecedor o vendedor também
+ * cadastra, e o banco limita o que ele altera ao que é dele (migration
+ * `regras_plano_fornecedor`).
+ */
+export function podeCadastrar(sessao: Pick<Sessao, "papel" | "plano">): boolean {
+  return sessao.papel === "ADMIN" || ehPlanoFornecedor(sessao.plano);
+}
+
+/** O porteiro das ações de cadastro: `exigirAdmin`, mais o vendedor do plano Fornecedor. */
+export async function exigirCadastro(): Promise<void> {
+  const sessao = await sessaoAtual();
+
+  if (!sessao) throw new ErroParaUsuario(SESSAO_EXPIRADA);
+  if (!podeCadastrar(sessao)) {
+    throw new ErroParaUsuario(
+      "Só quem administra o escritório pode cadastrar e alterar isto. Peça a essa pessoa, ou entre com a conta de administrador.",
     );
   }
 }

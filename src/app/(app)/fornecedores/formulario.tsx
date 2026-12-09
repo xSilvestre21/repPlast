@@ -18,6 +18,7 @@ export function FormularioFornecedor({
   rotuloEnvio,
   editavel = true,
   podeEditar = true,
+  empresaPropria = false,
 }: {
   acao: (estado: EstadoFormulario, formData: FormData) => Promise<EstadoFormulario>;
   valores: ValoresFornecedor;
@@ -26,6 +27,12 @@ export function FormularioFornecedor({
   editavel?: boolean;
   /** Se quem lê tem o Editar — o preposto não tem, e a frase não o manda clicar nele. */
   podeEditar?: boolean;
+  /**
+   * Plano Fornecedor: a indústria é a própria empresa. O nome é o do escritório
+   * (muda em Configurações), a comissão é a venda inteira e não aparece, e a
+   * numeração é uma só para todos os vendedores.
+   */
+  empresaPropria?: boolean;
 }) {
   const [estado, enviar, enviando] = useActionState(acao, {});
 
@@ -39,14 +46,25 @@ export function FormularioFornecedor({
       <fieldset disabled={!editavel} className="space-y-5 min-w-0">
         <SecaoCartao icone={BadgeCheck} titulo="Identificação">
           <div className="grid gap-4 sm:grid-cols-2">
-            <Campo
-              name="nome"
-              rotulo="Nome da indústria"
-              required
-              defaultValue={valores.nome}
-              placeholder="Ex.: EMBALAGENS ABC"
-              className="sm:col-span-2"
-            />
+            {empresaPropria ? (
+              <Campo
+                name="nome"
+                rotulo="Nome da empresa"
+                readOnly
+                defaultValue={valores.nome}
+                dica="É o nome da empresa no sistema. Muda em Configurações › Escritório, e o topo das telas muda junto."
+                className="sm:col-span-2"
+              />
+            ) : (
+              <Campo
+                name="nome"
+                rotulo="Nome da indústria"
+                required
+                defaultValue={valores.nome}
+                placeholder="Ex.: EMBALAGENS ABC"
+                className="sm:col-span-2"
+              />
+            )}
             <Campo
               name="razaoSocial"
               rotulo="Razão social"
@@ -93,15 +111,19 @@ export function FormularioFornecedor({
               defaultValue={valores.ipiPercentual}
               placeholder="Ex.: 9,75"
             />
-            <Campo
-              name="comissaoPercentual"
-              rotulo="Comissão"
-              numero="decimal"
-              sufixo="%"
-              dica="Cada pedido nasce com ele e pode ser ajustado enquanto estiver aberto."
-              defaultValue={valores.comissaoPercentual}
-              placeholder="Ex.: 3"
-            />
+            {/* No plano Fornecedor a comissão do pedido é a venda inteira, e o
+                percentual que importa é o de cada vendedor, na ficha dele. */}
+            {!empresaPropria && (
+              <Campo
+                name="comissaoPercentual"
+                rotulo="Comissão"
+                numero="decimal"
+                sufixo="%"
+                dica="Cada pedido nasce com ele e pode ser ajustado enquanto estiver aberto."
+                defaultValue={valores.comissaoPercentual}
+                placeholder="Ex.: 3"
+              />
+            )}
             <Campo
               name="fatorKgPadrao"
               rotulo="Fator kg padrão"
@@ -124,7 +146,11 @@ export function FormularioFornecedor({
         <SecaoCartao
           icone={Hash}
           titulo="Numeração de pedidos"
-          descricao="Cada indústria tem a sua sequência; o mesmo número em outra não conflita."
+          descricao={
+            empresaPropria
+              ? "Uma sequência só, de todos os vendedores: cada pedido novo pega o número seguinte."
+              : "Cada indústria tem a sua sequência; o mesmo número em outra não conflita."
+          }
         >
           <div className="grid gap-4 sm:grid-cols-2">
             <Campo
@@ -134,7 +160,7 @@ export function FormularioFornecedor({
               dica={
                 valores.ultimoNumeroPedido === ""
                   ? "Vindo de outro sistema, informe o último pedido de lá. Em branco, o primeiro sai com o nº 1."
-                  : `O próximo pedido desta indústria sai com o nº ${(Number(valores.ultimoNumeroPedido) + 1).toLocaleString("pt-BR")}.`
+                  : `O próximo pedido ${empresaPropria ? "" : "desta indústria "}sai com o nº ${(Number(valores.ultimoNumeroPedido) + 1).toLocaleString("pt-BR")}.`
               }
               defaultValue={valores.ultimoNumeroPedido}
             />

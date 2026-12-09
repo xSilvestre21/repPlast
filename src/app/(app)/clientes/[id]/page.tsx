@@ -24,7 +24,7 @@ export default async function PaginaCliente({
   const { id } = await params;
 
   const escopo = await escopoAtual();
-  const { organizacaoId, db, usuarioId, ehAdmin } = escopo;
+  const { organizacaoId, db, usuarioId, ehAdmin, podeCadastrar } = escopo;
   const hoje = hojeIso();
 
   const [cliente, produtos, compromissos, propostas, todosOsProdutos, pedidos] = await Promise.all([
@@ -79,8 +79,13 @@ export default async function PaginaCliente({
    * já chega editável convida a mexer sem querer num cadastro que sai impresso
    * nos pedidos. Editável só quando se clicou em Editar (`?editar=1`) — e
    * só para o administrador: o preposto consulta o cadastro, não mexe nele.
+   *
+   * No plano Fornecedor o vendedor altera o cliente que atende, e exclui só o
+   * que ele mesmo cadastrou — a mesma regra que o banco aplica.
    */
-  const editavel = ehAdmin && parametros.editar === "1";
+  const podeAlterar = ehAdmin || (podeCadastrar && atendem.includes(usuarioId));
+  const podeExcluir = ehAdmin || (podeAlterar && cliente.criadoPorId === usuarioId);
+  const editavel = podeAlterar && parametros.editar === "1";
 
   const avisoExclusao = [
     propostas > 0 &&
@@ -104,7 +109,7 @@ export default async function PaginaCliente({
         descricao={cliente.razaoSocial}
         selo={!cliente.ativo ? <Selo tom="cancelado">Inativo</Selo> : undefined}
         acao={
-          ehAdmin && (
+          podeAlterar && (
           <div className="flex flex-wrap items-start gap-2">
             {!editavel && (
               <BotaoLink href={`/clientes/${cliente.id}?editar=1`} icone={Pencil}>
@@ -122,13 +127,15 @@ export default async function PaginaCliente({
                 {cliente.ativo ? "Marcar como inativo" : "Reativar"}
               </Botao>
             </AcaoComRecusa>
-            <BotaoExcluir
-              rotulo="Excluir cliente"
-              nome={cliente.apelido}
-              aviso={avisoExclusao || undefined}
-              impedimento={recusaExcluirCliente(pedidos)}
-              acao={excluirCliente.bind(null, cliente.id)}
-            />
+            {podeExcluir && (
+              <BotaoExcluir
+                rotulo="Excluir cliente"
+                nome={cliente.apelido}
+                aviso={avisoExclusao || undefined}
+                impedimento={recusaExcluirCliente(pedidos)}
+                acao={excluirCliente.bind(null, cliente.id)}
+              />
+            )}
           </div>
           )
         }

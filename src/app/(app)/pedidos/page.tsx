@@ -4,6 +4,7 @@ import { ContagemDaLista, ContagemProvider } from "@/components/contagem-lista";
 import { Pagina } from "@/components/pagina";
 import { BotaoLink, Cabecalho } from "@/components/ui";
 import { parametrosDaLista } from "@/lib/busca-lembrada-servidor";
+import { ehPlanoFornecedor } from "@/lib/planos";
 import { escopoAtual } from "@/lib/sessao";
 
 import { filtroDePreposto } from "../clientes/carteira";
@@ -43,7 +44,11 @@ export default async function PaginaPedidos({ searchParams }: PageProps<"/pedido
           icone={ScrollText}
           titulo="Pedidos"
           selo={<ContagemDaLista singular="pedido" plural="pedidos" />}
-          descricao="A numeração é própria de cada indústria — o nº 133 de uma não colide com o 133 de outra."
+          descricao={
+            ehPlanoFornecedor(escopo.plano)
+              ? "A numeração é uma só para a empresa inteira — cada pedido novo, de qualquer vendedor, pega o número seguinte."
+              : "A numeração é própria de cada indústria — o nº 133 de uma não colide com o 133 de outra."
+          }
           acao={
             <BotaoLink href="/pedidos/novo" icone={Plus}>
               Novo pedido

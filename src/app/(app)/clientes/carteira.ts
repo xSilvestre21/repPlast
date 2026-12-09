@@ -2,11 +2,17 @@ import "server-only";
 
 import type { DbOrganizacao } from "@/lib/db";
 import { nomeCompleto } from "@/lib/nome-usuario";
+import { type CodigoPlano, temEquipe } from "@/lib/planos";
 
 /** Um preposto que se pode marcar como quem atende o cliente. */
 export type OpcaoDeCarteira = { id: string; nome: string };
 
-type EscopoDaCarteira = { db: DbOrganizacao; organizacaoId: string; ehAdmin: boolean; plano: string };
+type EscopoDaCarteira = {
+  db: DbOrganizacao;
+  organizacaoId: string;
+  ehAdmin: boolean;
+  plano: CodigoPlano;
+};
 
 /**
  * Os prepostos para o campo "Prepostos" do cliente — ou `undefined` quando o
@@ -21,7 +27,7 @@ export async function opcoesDeCarteira(
   escopo: EscopoDaCarteira,
   atuais: string[] | "todos" = [],
 ): Promise<OpcaoDeCarteira[] | undefined> {
-  if (!escopo.ehAdmin || escopo.plano !== "PLUS") return undefined;
+  if (!escopo.ehAdmin || !temEquipe(escopo.plano)) return undefined;
 
   const prepostos = await escopo.db.usuario.findMany({
     where: {

@@ -2,6 +2,7 @@ import { FileText, UserRoundPlus } from "lucide-react";
 
 import { Pagina } from "@/components/pagina";
 import { BotaoLink, Cabecalho, EstadoVazio } from "@/components/ui";
+import { ehPlanoFornecedor } from "@/lib/planos";
 import { escopoAtual } from "@/lib/sessao";
 import { soIndustriasMarcadas } from "@/lib/industrias-do-ator";
 
@@ -9,7 +10,7 @@ import { criarOrcamento } from "../acoes";
 import { FormularioNovoOrcamento } from "./formulario";
 
 export default async function PaginaNovoOrcamento() {
-  const { organizacaoId, usuarioId, ehAdmin, db } = await escopoAtual();
+  const { organizacaoId, usuarioId, ehAdmin, plano, db } = await escopoAtual();
 
   const [clientes, fornecedores] = await Promise.all([
     db.cliente.findMany({
@@ -55,10 +56,15 @@ export default async function PaginaNovoOrcamento() {
         voltar={{ href: "/orcamentos", rotulo: "Orçamentos" }}
         icone={FileText}
         titulo="Novo orçamento"
-        descricao="O número é do seu escritório, e segue a sua própria sequência."
+        descricao={
+          ehPlanoFornecedor(plano)
+            ? "O número é o seguinte da sequência da empresa, a mesma de todos os vendedores."
+            : "O número é do seu escritório, e segue a sua própria sequência."
+        }
       />
       <FormularioNovoOrcamento
         acao={criarOrcamento}
+        industriaUnica={ehPlanoFornecedor(plano)}
         clientes={clientes.map((c) => ({
           id: c.id,
           rotulo: c.apelido,

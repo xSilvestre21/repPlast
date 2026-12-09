@@ -46,6 +46,7 @@ import { MaisAcoes } from "@/components/mais-acoes";
 import { Pagina } from "@/components/pagina";
 import { enderecoCompleto } from "@/lib/endereco";
 import { nomeCompleto } from "@/lib/nome-usuario";
+import { ehPlanoFornecedor, temEquipe } from "@/lib/planos";
 
 const DATA_HORA = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" });
 
@@ -115,7 +116,7 @@ export default async function PaginaPedido({
     }),
     // Com quem a comissão pode ser dividida: os prepostos que atendem o
     // cliente, e o que o pedido já tem (mesmo que tenha deixado de atender).
-    ehAdmin && plano === "PLUS"
+    ehAdmin && temEquipe(plano)
       ? db.usuario
           .findMany({
             where: {
@@ -548,6 +549,7 @@ export default async function PaginaPedido({
           emLeitura={aberto && !editavel}
           acao={atualizarCabecalho.bind(null, pedido.id)}
           prepostos={prepostosDoCliente}
+          planoFornecedor={ehPlanoFornecedor(plano)}
           valores={{
             pedidoDoCliente: pedido.pedidoDoCliente ?? "",
             prazoPagamento: pedido.prazoPagamento ?? "",

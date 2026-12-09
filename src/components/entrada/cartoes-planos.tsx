@@ -31,7 +31,7 @@ const MOEDA = new Intl.NumberFormat("pt-BR", {
 
 export function CartoesPlanos({ animarAoRolar = true }: { animarAoRolar?: boolean }) {
   return (
-    <ul className="grid gap-5 md:grid-cols-2 max-w-4xl mx-auto">
+    <ul className="grid gap-5 md:grid-cols-2 lg:grid-cols-3 max-w-6xl mx-auto">
       {LISTA_PLANOS.map((plano, i) => {
         const aparecer = { opacity: 1, y: 0 };
 
@@ -65,15 +65,17 @@ export function CartoesPlanos({ animarAoRolar = true }: { animarAoRolar?: boolea
               <span className="text-titulo font-extrabold text-tinta numerico">
                 {MOEDA.format(plano.precoMensal.toNumber())}
               </span>
-              <span className="text-corpo text-tinta-2">/mês</span>
+              <span className="text-corpo text-tinta-2">{plano.porPessoa ? "/mês por pessoa" : "/mês"}</span>
             </p>
             <p className="text-mini text-tinta-2 mt-1">
               depois do teste — a primeira cobrança é no {DIAS_DE_TESTE}º dia
             </p>
             <p className="text-mini text-tinta-3 mt-1 min-h-[1.1rem]">
-              {plano.precoPrepostoExtra
-                ? `+ ${MOEDA.format(plano.precoPrepostoExtra.toNumber())}/mês por preposto além do ${plano.prepostosInclusos}º`
-                : "Um usuário: você."}
+              {plano.porPessoa
+                ? "Você e cada vendedor: 10 pessoas, 10 × o valor."
+                : plano.precoPrepostoExtra
+                  ? `+ ${MOEDA.format(plano.precoPrepostoExtra.toNumber())}/mês por preposto além do ${plano.prepostosInclusos}º`
+                  : "Um usuário: você."}
             </p>
 
             <ul className="mt-6 space-y-2.5 flex-1">

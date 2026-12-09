@@ -7,7 +7,7 @@ import { Pagina } from "@/components/pagina";
 import { SoAdministrador } from "@/components/so-administrador";
 import { competenciaDe } from "@/lib/comissao";
 import { escreverNumeroBr } from "@/lib/numero-br";
-import { PLANOS } from "@/lib/planos";
+import { ehPlanoFornecedor, nomesDaEquipe, PLANOS, temEquipe } from "@/lib/planos";
 import { quantos } from "@/lib/quantos";
 import { escopoAtual } from "@/lib/sessao";
 
@@ -22,18 +22,20 @@ import { prepostosComComissao } from "./consulta";
  */
 export default async function PaginaPrepostos() {
   const { organizacaoId, db, ehAdmin, plano } = await escopoAtual();
+  const nomes = nomesDaEquipe(plano);
+  const planoFornecedor = ehPlanoFornecedor(plano);
 
   // Preposto não administra preposto. Some da navegação dele, e aqui diz por quê.
   if (!ehAdmin) {
     return (
       <SoAdministrador
-        oQue="Cuidar da equipe de prepostos — acesso, comissão e clientes de cada um — é com o administrador do escritório. A sua comissão está em Comissões."
+        oQue={`Cuidar da equipe de ${nomes.varios} — acesso, comissão e clientes de cada um — é com o administrador do ${nomes.casa}. A sua comissão está em Comissões.`}
         voltar={{ href: "/comissoes", rotulo: "Ver a sua comissão" }}
       />
     );
   }
 
-  if (plano !== "PLUS") return <ConvitePlus />;
+  if (!temEquipe(plano)) return <ConvitePlus />;
 
   const competencia = competenciaDe(new Date());
   const todos = await prepostosComComissao(db, organizacaoId, competencia);
@@ -49,21 +51,25 @@ export default async function PaginaPrepostos() {
     <Pagina>
       <Cabecalho
         icone={Users}
-        titulo="Prepostos"
+        titulo={nomes.Varios}
         selo={
           // Como nas outras listas; sem busca, o "de" é dos que estão sem acesso.
           prepostos.length > 0 && (
             <span className="chip numerico">
               {ativos === prepostos.length
-                ? quantos(prepostos.length, "preposto", "prepostos")
-                : `${ativos} ${ativos === 1 ? "ativo" : "ativos"} de ${quantos(prepostos.length, "preposto", "prepostos")}`}
+                ? quantos(prepostos.length, nomes.um, nomes.varios)
+                : `${ativos} ${ativos === 1 ? "ativo" : "ativos"} de ${quantos(prepostos.length, nomes.um, nomes.varios)}`}
             </span>
           )
         }
-        descricao="Quem vende por você. Cada um entra com o próprio login e enxerga apenas a carteira dele — inclusive a comissão."
+        descricao={
+          planoFornecedor
+            ? "Quem vende pela empresa. Cada um entra com o próprio login, cadastra os próprios clientes e produtos e enxerga apenas a carteira dele — inclusive a comissão."
+            : "Quem vende por você. Cada um entra com o próprio login e enxerga apenas a carteira dele — inclusive a comissão."
+        }
         acao={
           <BotaoLink href="/prepostos/novo" icone={Plus}>
-            Novo preposto
+            {`Novo ${nomes.um}`}
           </BotaoLink>
         }
       />
@@ -71,7 +77,7 @@ export default async function PaginaPrepostos() {
       <div className="space-y-5">
         {prepostos.length === 0 ? (
           <EstadoVazio icone={Users}>
-            Nenhum preposto inscrito ainda.
+            {`Nenhum ${nomes.um} inscrito ainda.`}
             <br />
             Quem você inscrever aqui entra com o próprio login e enxerga só a carteira dele.
           </EstadoVazio>
@@ -100,7 +106,7 @@ export default async function PaginaPrepostos() {
                           ? `${escreverNumeroBr(p.comissaoPercentualPadrao.toString())}%`
                           : "—"
                       }
-                      rotulo="da comissão"
+                      rotulo={planoFornecedor ? "da venda" : "da comissão"}
                     />
                     <Numero
                       valor={p._count.clientes}
@@ -109,6 +115,8 @@ export default async function PaginaPrepostos() {
                     <Numero valor={formatarMoeda(p.comissao.prevista)} rotulo={`em ${mes}`} />
                   </dl>
 
+                  {/* No plano Fornecedor a indústria é uma só, e todos a têm. */}
+                  {!planoFornecedor && (
                   <div className="mt-auto pt-4 border-t border-filete flex items-center gap-2 text-mini text-tinta-3 min-w-0">
                     <Factory size={13} strokeWidth={2} aria-hidden="true" className="shrink-0" />
                     <span className="truncate">
@@ -120,6 +128,7 @@ export default async function PaginaPrepostos() {
                             .join(", ")}
                     </span>
                   </div>
+                  )}
                 </Cartao>
               </Link>
             ))}

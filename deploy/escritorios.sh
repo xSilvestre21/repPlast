@@ -35,7 +35,7 @@ URL="$URL" docker run -i --rm \
 \echo 'Escritórios (mais novos primeiro)'
 SELECT
   o.nome AS "Escritório",
-  CASE o.plano WHEN 'PLUS' THEN 'Plus' ELSE 'Padrão' END AS "Plano",
+  CASE o.plano WHEN 'PLUS' THEN 'Plus' WHEN 'FORNECEDOR' THEN 'Fornecedor' ELSE 'Padrão' END AS "Plano",
   CASE
     WHEN NOT o.ativa THEN 'desativado'
     WHEN o.assinatura = 'ATIVA' AND o."testeAte" > agora.utc THEN 'em teste grátis'

@@ -123,9 +123,15 @@ enum ProvedorEmail {
 ///
 /// PADRAO é o representante que trabalha sozinho — é o que o sistema sempre foi.
 /// PLUS destrava pôr prepostos para vender e ratear a comissão com eles.
+/// FORNECEDOR é a indústria que vende com a própria equipe: os vendedores são
+/// usuários REPRESENTANTE, como os prepostos do PLUS, mas também cadastram
+/// cliente e produto; o escritório tem uma indústria só, que é ele mesmo, e
+/// cada pedido nasce com 100% de "comissão" — a venda inteira, da qual o
+/// vendedor leva a fatia dele (`comissaoPercentualPreposto`).
 enum Plano {
   PADRAO
   PLUS
+  FORNECEDOR
 }
 
 /// Situação da assinatura paga no Asaas (`lib/asaas.ts`).
@@ -336,6 +342,7 @@ model Usuario {
   organizacao       Organizacao           @relation(fields: [organizacaoId], references: [id], onDelete: Cascade)
   clientes          ClientePreposto[]
   clientesCriados   Cliente[]             @relation("ClienteCriadoPor")
+  produtosCriados   Produto[]             @relation("ProdutoCriadoPor")
   pedidos           Pedido[]              @relation("PedidoDoRepresentante")
   orcamentos        Orcamento[]           @relation("OrcamentoDoRepresentante")
   pedidosCriados    Pedido[]              @relation("PedidoCriadoPor")
@@ -621,9 +628,10 @@ model Cliente {
   ativo       Boolean @default(true)
 
   /// Quem cadastrou. Não dá acesso a nada — quem vê o cliente são os prepostos
-  /// de `prepostos`. Hoje é sempre o administrador: cadastro é só dele
-  /// (migration `cadastros_so_do_admin`); antes, o preposto que cadastrava se
-  /// vinculava ao cliente por aqui.
+  /// de `prepostos`. No Solo e no Max é sempre o administrador: cadastro é só
+  /// dele (migration `cadastros_so_do_admin`). No plano Fornecedor o vendedor
+  /// também cadastra, e é por aqui que ele se vincula ao cliente que criou e
+  /// pode excluí-lo (migration `regras_plano_fornecedor`).
   criadoPorId String? @db.Uuid
 
   criadoEm     DateTime @default(now())
@@ -983,6 +991,11 @@ model Produto {
   micragem  Decimal? @db.Decimal(10, 2)
   metragemM Decimal? @db.Decimal(10, 2)
 
+  /// Quem cadastrou. Só conta no plano Fornecedor, em que o vendedor também
+  /// cadastra produto: ele altera e exclui os que criou, e o administrador,
+  /// todos. Vazio é do escritório — todo produto de antes do plano existir.
+  criadoPorId String? @db.Uuid
+
   ativo        Boolean  @default(true)
   criadoEm     DateTime @default(now())
   atualizadoEm DateTime @updatedAt
@@ -991,6 +1004,7 @@ model Produto {
   fornecedor      Fornecedor       @relation(fields: [fornecedorId], references: [id], onDelete: Restrict)
   fornecedorTampa Fornecedor?      @relation("TampaDoProduto", fields: [fornecedorTampaId], references: [id], onDelete: Restrict)
   cliente         Cliente?         @relation(fields: [clienteId], references: [id], onDelete: SetNull)
+  criadoPor       Usuario?         @relation("ProdutoCriadoPor", fields: [criadoPorId], references: [id], onDelete: SetNull)
   aditivos        ProdutoAditivo[]
   itensPedido     PedidoItem[]
   itensOrcamento  OrcamentoItem[]
@@ -999,6 +1013,7 @@ model Produto {
   @@index([fornecedorId])
   @@index([fornecedorTampaId])
   @@index([clienteId])
+  @@index([criadoPorId])
   @@index([organizacaoId, familia])
   @@index([organizacaoId, descricao])
   /// A forma exata da consulta que monta a lista ao lançar item.

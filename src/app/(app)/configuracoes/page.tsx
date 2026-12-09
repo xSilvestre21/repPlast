@@ -153,7 +153,7 @@ export default async function PaginaConfiguracoes({ searchParams }: PageProps<"/
               />
             </ItemConfiguracao>
 
-            <ItemConfiguracao busca="plano assinatura mensalidade pagamento pagar cobrança fatura preço valor solo max preposto prepostos upgrade mudar trocar cartão cancelar cancelamento encerrar">
+            <ItemConfiguracao busca="plano assinatura mensalidade pagamento pagar cobrança fatura preço valor solo max fornecedor preposto prepostos vendedor vendedores upgrade mudar trocar cartão cancelar cancelamento encerrar">
               <CartaoPlano
                 plano={organizacao.plano}
                 prepostosAtivos={prepostosAtivos}

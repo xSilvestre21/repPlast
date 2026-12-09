@@ -23,7 +23,7 @@ import { emailValido } from "@/lib/envio-pedido";
 import { minutosAte, minutosPorExtenso } from "@/lib/limite-tentativas";
 import { normalizarTelefone } from "@/lib/mascara";
 import { subirMensalidade } from "@/lib/mensalidade";
-import { PLANOS, valorMensal, type CodigoPlano } from "@/lib/planos";
+import { ehPlanoFornecedor, PLANOS, valorMensal, type CodigoPlano } from "@/lib/planos";
 import { conferirSenha } from "@/lib/senha";
 import { bloqueioDoLogin, ipDaRequisicao, registrarFalha } from "@/lib/tentativas-login";
 import { bloqueioDasTrocas, criarTrocaEmail, VALIDADE_TROCA_MIN } from "@/lib/troca-email";
@@ -241,7 +241,8 @@ export async function trocarPlano(
   _formData: FormData,
 ): Promise<EstadoFormulario> {
   try {
-    // Chega pelo `bind`, mas viaja do navegador como qualquer argumento.
+    // Chega pelo `bind`, mas viaja do navegador como qualquer argumento. O
+    // Fornecedor fica de fora de propósito: só se escolhe no cadastro.
     if (planoNovo !== "PADRAO" && planoNovo !== "PLUS") {
       throw new ErroParaUsuario("Não deu para saber qual plano escolher. Recarregue a página e tente de novo.");
     }
@@ -255,6 +256,19 @@ export async function trocarPlano(
       }),
       db.usuario.count({ where: { organizacaoId, papel: "REPRESENTANTE", ativo: true } }),
     ]);
+
+    /*
+     * O Fornecedor não troca com o Solo nem com o Max, nos dois sentidos: lá o
+     * escritório É a indústria, a única, e os vendedores cadastram; aqui ele
+     * representa várias. Virar um no outro pediria decidir o que fazer com as
+     * indústrias, os cadastros e a comissão de cada pedido.
+     */
+    if (ehPlanoFornecedor(organizacao.plano)) {
+      throw new ErroParaUsuario(
+        "O plano Fornecedor não se troca por aqui: ele é de uma empresa que vende a própria produção, " +
+          "e o Solo e o Max são de escritórios que representam indústrias. Fale com o suporte se precisar mudar.",
+      );
+    }
 
     const destino = PLANOS[planoNovo];
     if (organizacao.plano === planoNovo) {
@@ -348,7 +362,7 @@ export async function renomearEscritorio(
 
   try {
     await exigirAdmin();
-    const { usuarioId, organizacaoId, db } = await escopoAtual();
+    const { usuarioId, organizacaoId, plano, db } = await escopoAtual();
 
     const problema = problemaNoNomeEscritorio(nome);
     if (problema) throw new ErroDeCampo("escritorio", problema);
@@ -379,6 +393,9 @@ export async function renomearEscritorio(
       data: {
         nome,
         trocasDeNome: { create: { usuarioId, nomeAnterior: situacao.nome, nomeNovo: nome } },
+        // No plano Fornecedor o escritório É a indústria dos pedidos: o nome
+        // dela muda junto, na mesma escrita — a ficha não deixa mudá-lo à parte.
+        ...(ehPlanoFornecedor(plano) && { fornecedores: { updateMany: { where: {}, data: { nome } } } }),
       },
     });
   } catch (erro) {

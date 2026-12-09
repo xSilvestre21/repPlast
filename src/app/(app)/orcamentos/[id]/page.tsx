@@ -61,7 +61,7 @@ export default async function PaginaOrcamento({
 }: PageProps<"/orcamentos/[id]">) {
   const { id } = await params;
   const parametros = await searchParams;
-  const { organizacaoId, usuarioId, ehAdmin, db } = await escopoAtual();
+  const { organizacaoId, usuarioId, ehAdmin, podeCadastrar, db } = await escopoAtual();
 
   const orcamento = await db.orcamento.findFirst({
     where: { id, organizacaoId },
@@ -376,7 +376,7 @@ export default async function PaginaOrcamento({
             itens={orcamento.itens.length}
             itensSemProduto={itensSemProduto}
             cadastrarTodos={cadastrarProdutosDaProposta.bind(null, orcamento.id)}
-            podeCadastrar={ehAdmin}
+            podeCadastrar={podeCadastrar}
           />
         )}
 
@@ -389,7 +389,7 @@ export default async function PaginaOrcamento({
           }
           semProdutos={
             orcamento.cliente &&
-            (!ehAdmin ? (
+            (!podeCadastrar ? (
               <p className="text-corpo text-tinta-2 leading-relaxed">
                 Nenhum produto da {orcamento.fornecedor.nome} é da {orcamento.cliente.apelido}.
                 Quem cadastra produto é o escritório — peça ao administrador.
@@ -422,7 +422,7 @@ export default async function PaginaOrcamento({
             maoDeObra: item.acabamentoMaoDeObra,
             tampa: tampaParaTela(item, fornecedorDaTampaVaria(item)),
             cadastrarEm:
-              ehAdmin && orcamento.cliente && item.produtoId === null
+              podeCadastrar && orcamento.cliente && item.produtoId === null
                 ? `/produtos/novo?orcamentoItem=${item.id}`
                 : undefined,
           }))}

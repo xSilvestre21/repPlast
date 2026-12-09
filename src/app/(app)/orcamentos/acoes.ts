@@ -46,7 +46,7 @@ import {
   falhou,
   type EstadoFormulario,
 } from "@/lib/erro-formulario";
-import { escopoAtual, exigirAdmin } from "@/lib/sessao";
+import { escopoAtual, exigirCadastro } from "@/lib/sessao";
 import { calcularTotaisPedido } from "@/lib/totais";
 import { nomeCompleto } from "@/lib/nome-usuario";
 
@@ -1135,9 +1135,9 @@ export async function cadastrarProdutosDaProposta(
   _formData: FormData,
 ): Promise<EstadoFormulario> {
   try {
-    // Produto é cadastro, e cadastro é do administrador.
-    await exigirAdmin();
-    const { organizacaoId, db } = await contexto();
+    // Produto é cadastro: do administrador, e no plano Fornecedor do vendedor.
+    await exigirCadastro();
+    const { organizacaoId, usuarioId, db } = await contexto();
 
     const orcamento = await db.orcamento.findFirst({
       where: { id: orcamentoId, organizacaoId },
@@ -1213,6 +1213,7 @@ export async function cadastrarProdutosDaProposta(
       const produto = await db.produto.create({
         data: {
           organizacaoId,
+          criadoPorId: usuarioId,
           ...dados,
           aditivos: { create: conta.aditivos.map((aditivoId) => ({ aditivoId })) },
         },

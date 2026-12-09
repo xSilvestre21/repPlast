@@ -40,6 +40,7 @@ const PEDIDO: LinhaPedido = {
   rateio: null,
   rateioRecebido: null,
   podeAcertar: true,
+  pagaOCliente: false,
   parcela: null,
   venda: "12500",
   prazoPagamento: null,

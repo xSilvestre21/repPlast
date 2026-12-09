@@ -43,6 +43,12 @@ export type LinhaPedido = {
   rateioRecebido: { preposto: number; escritorio: number } | null;
   /** O acerto é do administrador: é ele quem recebe da indústria. */
   podeAcertar: boolean;
+  /**
+   * Plano Fornecedor: quem paga é o cliente, e o acerto é o que ele pagou —
+   * o percentual fica fixo em 100. As frases do painel trocam "a indústria"
+   * por "o cliente".
+   */
+  pagaOCliente: boolean;
 
   /**
    * Preenchido quando a linha é UMA parcela do pedido. Aí base, previsto e

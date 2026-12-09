@@ -150,6 +150,7 @@ export function FormularioProduto({
   acao,
   rotuloEnvio,
   editavel = true,
+  industriaUnica = false,
 }: {
   fornecedores: FornecedorOpcao[];
   clientes: ClienteOpcao[];
@@ -158,6 +159,11 @@ export function FormularioProduto({
   rotuloEnvio: string;
   /** Ficha já gravada, aberta para leitura: tudo travado até clicar em Editar. */
   editavel?: boolean;
+  /**
+   * Plano Fornecedor: a indústria é a própria empresa, a única. Já vem
+   * escolhida, e o campo não aparece.
+   */
+  industriaUnica?: boolean;
 }) {
   const [estado, enviar, enviando] = useActionState(acao, {});
 
@@ -514,6 +520,9 @@ export function FormularioProduto({
       <fieldset disabled={!editavel} className="space-y-5 min-w-0 palco">
         <SecaoCartao icone={Factory} titulo="Origem">
           <div className="grid gap-4 sm:grid-cols-2">
+            {industriaUnica && campos.fornecedorId ? (
+              <input type="hidden" name="fornecedorId" value={campos.fornecedorId} />
+            ) : (
             <SelecaoBuscavel
               name="fornecedorId"
               rotulo="Indústria"
@@ -536,6 +545,7 @@ export function FormularioProduto({
                 setDensidadeSugerida("");
               }}
             />
+            )}
 
             {/*
               De quem é o produto.
@@ -815,11 +825,14 @@ export function FormularioProduto({
           >
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               <CamposDaTampa valores={campos} aoMudar={alterarEmbalagem} />
-              <CampoFornecedorDaTampa
-                industrias={opcoesIndustria}
-                valores={campos}
-                aoMudar={alterarEmbalagem}
-              />
+              {/* No plano Fornecedor a tampa é da própria empresa, como o resto. */}
+              {!industriaUnica && (
+                <CampoFornecedorDaTampa
+                  industrias={opcoesIndustria}
+                  valores={campos}
+                  aoMudar={alterarEmbalagem}
+                />
+              )}
               <Campo
                 name="codigoTampa"
                 rotulo="Código da tampa"

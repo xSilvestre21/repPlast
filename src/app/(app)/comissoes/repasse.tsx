@@ -100,7 +100,17 @@ export type DadosRepasse = {
   pagamentos: PagamentoRepasse[];
   /** De onde vem o `anterior`, mês a mês. Vazio quando ele é zero. */
   anteriores: MesAnteriorRepasse[];
+  /**
+   * Plano Fornecedor: quem paga é o cliente, e quem paga o vendedor é o
+   * fornecedor — as frases trocam "a indústria" e "o escritório".
+   */
+  pagaOCliente?: boolean;
 };
+
+/** "a indústria" ou, no plano Fornecedor, "os clientes": quem libera a parte do vendedor. */
+function quemLibera(dados: Pick<DadosRepasse, "pagaOCliente">): { quem: string; pagou: string } {
+  return dados.pagaOCliente ? { quem: "os clientes", pagou: "pagaram" } : { quem: "a indústria", pagou: "pagou" };
+}
 
 function plural(n: number, palavra: string): string {
   return `${n} ${palavra}${n === 1 ? "" : "s"}`;
@@ -277,7 +287,15 @@ function comSinal(valor: number): string {
  * onde se conferir: o pedido que a indústria pagou a mais aparece em verde, o
  * que pagou a menos em vermelho.
  */
-function Extrato({ itens, vazio }: { itens: ItemExtrato[]; vazio?: string }) {
+function Extrato({
+  itens,
+  vazio,
+  pagaOCliente = false,
+}: {
+  itens: ItemExtrato[];
+  vazio?: string;
+  pagaOCliente?: boolean;
+}) {
   if (itens.length === 0) {
     return <p className="text-rotulo text-tinta-2">{vazio ?? "Nenhum pedido deste preposto no mês."}</p>;
   }
@@ -303,14 +321,17 @@ function Extrato({ itens, vazio }: { itens: ItemExtrato[]; vazio?: string }) {
                   {item.cliente}
                 </>
               }
-              detalhe={item.industria}
+              // No plano Fornecedor a indústria é sempre a mesma: a própria empresa.
+              detalhe={pagaOCliente ? undefined : item.industria}
             />
             <ValoresDaLinha colunas={3}>
               <ValorLinha className="sm:w-28" valor={formatarMoeda(item.previsto)} nota="previsto" />
               <ValorLinha
                 className="sm:w-28"
                 valor={item.recebido === null ? "—" : formatarMoeda(item.recebido)}
-                nota={item.recebido === null ? "indústria não pagou" : "liberado"}
+                nota={
+                  item.recebido === null ? (pagaOCliente ? "cliente não pagou" : "indústria não pagou") : "liberado"
+                }
               />
               <div className="sm:w-28 text-right shrink-0">
                 <div
@@ -370,7 +391,8 @@ function LiberadoAcimaDoPrevisto({ dados }: { dados: DadosRepasse }) {
   return (
     <div role="note" className="rounded-suave border border-verde/30 bg-verde-fraco px-4 py-3 space-y-1.5">
       <p className="text-corpo text-tinta leading-relaxed">
-        <strong className="font-semibold">O liberado passou do previsto</strong> porque a indústria pagou a mais
+        <strong className="font-semibold">O liberado passou do previsto</strong> porque{" "}
+        {dados.pagaOCliente ? "o cliente pagou" : "a indústria pagou"} a mais
         {aMais.length === 1 ? " em 1 pedido" : ` em ${aMais.length} pedidos`} — somando{" "}
         <strong className="font-semibold text-verde numerico">{formatarMoeda(Math.round(total * 100) / 100)}</strong>{" "}
         a mais na parte de {dados.nome.split(/\s+/)[0]}:
@@ -406,6 +428,8 @@ function DeOndeVemOAnterior({ dados, quem }: { dados: DadosRepasse; quem: "escri
 
   const nome = dados.nome.split(/\s+/)[0];
   const devendo = dados.anterior > 0;
+  const { quem: libera, pagou } = quemLibera(dados);
+  const casa = dados.pagaOCliente ? "o fornecedor" : "o escritório";
 
   return (
     <section className="space-y-2">
@@ -417,11 +441,11 @@ function DeOndeVemOAnterior({ dados, quem }: { dados: DadosRepasse; quem: "escri
       <p className="text-rotulo text-tinta-2 leading-relaxed">
         {devendo
           ? quem === "escritorio"
-            ? `Nos meses abaixo, o que foi pago a ${nome} não cobriu tudo o que a indústria liberou. Essa sobra soma no "falta pagar" deste mês.`
-            : "Nos meses abaixo, o que o escritório pagou não cobriu tudo o que a indústria liberou. Essa sobra soma no que falta receber."
+            ? `Nos meses abaixo, o que foi pago a ${nome} não cobriu tudo o que ${libera} liberou. Essa sobra soma no "falta pagar" deste mês.`
+            : `Nos meses abaixo, o que ${casa} pagou não cobriu tudo o que ${libera} liberou. Essa sobra soma no que falta receber.`
           : quem === "escritorio"
-            ? `Nos meses abaixo, ${nome} recebeu mais do que a indústria tinha liberado. A sobra desconta do "falta pagar" deste mês.`
-            : "Nos meses abaixo, você recebeu mais do que a indústria tinha liberado. A sobra desconta do que falta receber."}
+            ? `Nos meses abaixo, ${nome} recebeu mais do que ${libera} tinha liberado. A sobra desconta do "falta pagar" deste mês.`
+            : `Nos meses abaixo, você recebeu mais do que ${libera} tinha liberado. A sobra desconta do que falta receber.`}
       </p>
 
       <div className="space-y-2">
@@ -453,9 +477,13 @@ function DeOndeVemOAnterior({ dados, quem }: { dados: DadosRepasse; quem: "escri
             <div className="px-4 pb-4 space-y-3">
               <div className="space-y-1.5">
                 <h4 className="text-rotulo font-semibold text-tinta-2">
-                  Pedidos que a indústria pagou em {m.nome} — somam os {formatarMoeda(m.liberado)} liberados
+                  Pedidos que {libera} {pagou} em {m.nome} — somam os {formatarMoeda(m.liberado)} liberados
                 </h4>
-                <Extrato itens={m.pedidos} vazio={`Nenhum pedido pago em ${m.nome}.`} />
+                <Extrato
+                  itens={m.pedidos}
+                  vazio={`Nenhum pedido pago em ${m.nome}.`}
+                  pagaOCliente={dados.pagaOCliente}
+                />
               </div>
               <div className="space-y-1.5">
                 <h4 className="text-rotulo font-semibold text-tinta-2">
@@ -596,7 +624,7 @@ export function LinhaRepasse({
 
           <section className="space-y-2">
             <h3 className="text-corpo font-semibold text-tinta">Extrato do mês — previsto, liberado e a diferença</h3>
-            <Extrato itens={dados.extrato} />
+            <Extrato itens={dados.extrato} pagaOCliente={dados.pagaOCliente} />
           </section>
         </div>
       </JanelaDaLinha>
@@ -619,7 +647,7 @@ function ResumoDoRepasse({ dados }: { dados: DadosRepasse }) {
     {
       rotulo: "Liberado",
       valor: formatarMoeda(dados.devido),
-      nota: `a parte de ${nome} no que a indústria já pagou`,
+      nota: `a parte de ${nome} no que ${quemLibera(dados).quem} já ${quemLibera(dados).pagou}`,
     },
     { rotulo: "Já pago neste mês", valor: formatarMoeda(dados.pago), nota: "os pagamentos lançados abaixo" },
     ...(dados.anterior !== 0
@@ -835,7 +863,10 @@ export function ResumoRepasse({ dados }: { dados: DadosRepasse }) {
     <div className="space-y-3">
       <Painel>
         <LinhaDado>
-          <CorpoLinha titulo="Do escritório" detalhe="sua parte do que a indústria já pagou" />
+          <CorpoLinha
+            titulo={dados.pagaOCliente ? "Do fornecedor" : "Do escritório"}
+            detalhe={`sua parte do que ${quemLibera(dados).quem} já ${quemLibera(dados).pagou}`}
+          />
           <ValoresDaLinha colunas={3}>
             <ValorLinha className="sm:w-28" valor={formatarMoeda(dados.devido)} nota="liberado" />
             <ValorLinha className="sm:w-28" valor={formatarMoeda(dados.pago)} nota="já recebido" />

@@ -53,6 +53,7 @@ export function FormularioPreposto({
   novo = false,
   editavel = true,
   aviso,
+  planoFornecedor = false,
 }: {
   acao: (estado: EstadoFormulario, formData: FormData) => Promise<EstadoFormulario>;
   valores: ValoresPreposto;
@@ -65,6 +66,12 @@ export function FormularioPreposto({
   editavel?: boolean;
   /** Dito logo acima do botão — na inscrição, quanto a mensalidade sobe. */
   aviso?: string | null;
+  /**
+   * Plano Fornecedor: é um vendedor da empresa. A comissão é um percentual da
+   * venda, e não há indústria a marcar — a única é a própria empresa, que a
+   * inscrição marca sozinha.
+   */
+  planoFornecedor?: boolean;
 }) {
   const [estado, enviar, enviando] = useActionState(acao, {});
 
@@ -110,7 +117,11 @@ export function FormularioPreposto({
               autoComplete="off"
               placeholder="Ex.: ana@exemplo.com.br"
               defaultValue={atuais.email}
-              dica={novo ? "É com ele que o preposto entra no sistema." : "É o login dele — não muda por aqui."}
+              dica={
+                novo
+                  ? `É com ele que o ${planoFornecedor ? "vendedor" : "preposto"} entra no sistema.`
+                  : "É o login dele — não muda por aqui."
+              }
             />
             <CampoTelefone name="telefone" rotulo="Telefone" defaultValue={atuais.telefone} />
           </div>
@@ -119,20 +130,25 @@ export function FormularioPreposto({
         <SecaoCartao
           icone={HandCoins}
           titulo="Acordo"
-          descricao="A fatia dele no que a indústria paga ao escritório — não na venda. Cada pedido guarda o percentual da época em que foi lançado."
+          descricao={
+            planoFornecedor
+              ? "A comissão dele sobre o valor dos produtos de cada venda — sem IPI e sem frete. Cada pedido guarda o percentual da época em que foi lançado."
+              : "A fatia dele no que a indústria paga ao escritório — não na venda. Cada pedido guarda o percentual da época em que foi lançado."
+          }
         >
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <Campo
               name="comissaoPercentualPadrao"
-              rotulo="% da comissão"
+              rotulo={planoFornecedor ? "% da venda" : "% da comissão"}
               numero="decimal"
-              placeholder="Ex.: 50"
+              placeholder={planoFornecedor ? "Ex.: 5" : "Ex.: 50"}
               sufixo="%"
               defaultValue={atuais.comissaoPercentual}
             />
           </div>
         </SecaoCartao>
 
+        {!planoFornecedor && (
         <SecaoCartao
           icone={Factory}
           tom="lilas"
@@ -163,6 +179,7 @@ export function FormularioPreposto({
             </div>
           )}
         </SecaoCartao>
+        )}
 
         {novo && (
           <SecaoCartao

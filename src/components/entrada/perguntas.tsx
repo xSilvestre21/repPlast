@@ -58,6 +58,14 @@ const PERGUNTAS: { pergunta: string; resposta: string }[] = [
       "desativado deixa de contar na mensalidade.",
   },
   {
+    pergunta: "Sou fabricante e vendo com a minha equipe. Qual plano?",
+    resposta:
+      "O Fornecedor. Nele a empresa é a indústria dos pedidos, e cada vendedor tem o próprio " +
+      "login: cadastra os clientes e os produtos dele, vê só os pedidos dele, e a numeração é uma " +
+      "só para todos. Você vê tudo, compara os vendedores e paga a comissão de cada um. São " +
+      `${MOEDA.format(PLANOS.FORNECEDOR.precoMensal.toNumber())} por mês por pessoa, você incluído.`,
+  },
+  {
     pergunta: "Posso começar no Solo e passar para o Max depois?",
     resposta:
       "Pode. Seus pedidos, clientes e comissões continuam onde estão; a troca só libera as telas " +

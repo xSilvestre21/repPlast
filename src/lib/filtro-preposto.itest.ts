@@ -21,6 +21,7 @@ import { buscarPedidos } from "@/app/(app)/pedidos/consulta";
 
 import { nomeDeTeste } from "../../test/nome-de-teste";
 import { dbAdministrativo, dbParaOrganizacao } from "./db";
+import type { CodigoPlano } from "./planos";
 
 const admin = dbAdministrativo();
 
@@ -193,11 +194,11 @@ describe("orçamentos do preposto", () => {
 });
 
 describe("as opções do filtro", () => {
-  const escopo = (dados: { ehAdmin?: boolean; plano?: string } = {}) => ({
+  const escopo = (dados: { ehAdmin?: boolean; plano?: CodigoPlano } = {}) => ({
     db: comoDono(),
     organizacaoId: org,
     ehAdmin: true,
-    plano: "PLUS",
+    plano: "PLUS" as CodigoPlano,
     ...dados,
   });
 

@@ -10,7 +10,7 @@ import { buscarProdutos, filtrosDosParametros } from "./consulta";
 import { ListaProdutos } from "./lista";
 
 export default async function PaginaProdutos({ searchParams }: PageProps<"/produtos">) {
-  const { organizacaoId, ehAdmin, db } = await escopoAtual();
+  const { organizacaoId, podeCadastrar, db } = await escopoAtual();
   // Sem filtro na URL, a busca que a pessoa deixou nesta seção (`busca-lembrada.ts`).
   const parametros = await parametrosDaLista("produtos", await searchParams);
 
@@ -42,7 +42,7 @@ export default async function PaginaProdutos({ searchParams }: PageProps<"/produ
           descricao="Cada produto é de um cliente e de uma indústria — o mesmo saco cotado para dois clientes são dois produtos, com preço próprio."
           acao={
             // Cadastro é do administrador; o preposto consulta.
-            ehAdmin && (
+            podeCadastrar && (
               <BotaoLink href="/produtos/novo" icone={Plus}>
                 Novo produto
               </BotaoLink>

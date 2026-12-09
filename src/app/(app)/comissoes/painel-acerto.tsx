@@ -77,6 +77,18 @@ function Titulo({ icone: Glifo, id, children }: { icone: typeof Truck; id?: stri
 }
 
 /** "Iara Celina" → "Iara": a frase fala da pessoa, não do cadastro. */
+/**
+ * Quem paga a linha: a indústria, ou o cliente no plano Fornecedor — lá a
+ * empresa é a indústria, e o acerto é o que o cliente pagou.
+ */
+function quemPaga(pedido: LinhaPedido): string {
+  return pedido.pagaOCliente ? "o cliente" : "a indústria";
+}
+
+function Maiuscula(texto: string): string {
+  return texto.charAt(0).toUpperCase() + texto.slice(1);
+}
+
 function primeiroNome(nome: string | null): string {
   return nome?.split(/\s+/)[0] ?? "o preposto";
 }
@@ -110,14 +122,15 @@ function ResumoDoPedido({ pedido }: { pedido: LinhaPedido }) {
         cor: diferenca < 0 ? "text-perigo" : "text-verde",
       }
     : atraso.naoPaga
-      ? { texto: "Não pago — a indústria atrasou, sem previsão", cor: "text-perigo" }
+      ? { texto: `Não pago — ${quemPaga(pedido)} atrasou, sem previsão`, cor: "text-perigo" }
       : atraso.para
         ? { texto: `Pagamento adiado para ${nomeDaCompetencia(atraso.para)}`, cor: "text-tinta" }
         : { texto: "Ainda não pago", cor: "text-tinta" };
 
   const itens: { rotulo: string; valor: ReactNode }[] = [
     { rotulo: "Cliente", valor: pedido.apelidoCliente },
-    { rotulo: "Indústria", valor: pedido.nomeIndustria },
+    // No plano Fornecedor a indústria é sempre a própria empresa.
+    ...(pedido.pagaOCliente ? [] : [{ rotulo: "Indústria", valor: pedido.nomeIndustria }]),
     {
       rotulo: "Entrega prevista",
       valor: pedido.prazoEntrega ? DATA.format(paraData(pedido.prazoEntrega)) : "sem data marcada no pedido",
@@ -268,6 +281,7 @@ export function PainelAcerto({
   }, [naoPago]);
 
   const feminino = pedido.parcela !== null;
+  const quem = quemPaga(pedido);
   const temParcelas = pedido.podeParcelar || pedido.parcela !== null || pedido.parcelarExigeDesfazerAcerto;
   const mesDoAtraso = atraso.para ? nomeCurtoDaCompetencia(atraso.para, pedido.mesDaTela) : "";
 
@@ -276,7 +290,9 @@ export function PainelAcerto({
       valor: "recebi",
       icone: Check,
       titulo: feminino ? "Recebi esta parcela" : "Recebi",
-      descricao: "A indústria pagou. Lançar o valor do acerto.",
+      descricao: pedido.pagaOCliente
+        ? "O cliente pagou. Lançar o valor recebido."
+        : "A indústria pagou. Lançar o valor do acerto.",
     },
     {
       valor: "nao-pago",
@@ -285,13 +301,13 @@ export function PainelAcerto({
       // A marca que já existe, dita no próprio cartão: é por ele que se muda.
       descricao: acertado
         ? atraso.para
-          ? `A indústria pagou com atraso, em ${mesDoAtraso}.`
-          : "A indústria atrasou? Marcar, e dizer o mês se você já souber."
+          ? `${Maiuscula(quem)} pagou com atraso, em ${mesDoAtraso}.`
+          : `${Maiuscula(quem)} atrasou? Marcar, e dizer o mês se você já souber.`
         : atraso.para
-          ? `Marcado: a indústria paga em ${mesDoAtraso}. Mudar o mês ou tirar a marca.`
+          ? `Marcado: ${quem} paga em ${mesDoAtraso}. Mudar o mês ou tirar a marca.`
           : atraso.naoPaga
             ? "Marcado, sem previsão. Dizer o mês ou tirar a marca."
-            : "A indústria atrasou. Marcar, e dizer o mês se você já souber.",
+            : `${Maiuscula(quem)} atrasou. Marcar, e dizer o mês se você já souber.`,
       leva: true,
     },
     ...(temParcelas
@@ -302,7 +318,7 @@ export function PainelAcerto({
             titulo: pedido.parcela ? `Editar as ${pedido.parcela.total} parcelas` : "Recebo em parcelas",
             descricao: pedido.parcela
               ? "Mudar as datas, os valores ou a quantidade."
-              : "A indústria paga em partes: em dias (28/35/42) ou nas datas que você escolher.",
+              : `${Maiuscula(quem)} paga em partes: em dias (28/35/42) ou nas datas que você escolher.`,
           },
         ]
       : []),
@@ -341,7 +357,9 @@ export function PainelAcerto({
             <p className="text-corpo text-tinta-2 leading-relaxed">
               {acertado
                 ? `${feminino ? "Esta parcela" : "Este pedido"} já tem acerto lançado.`
-                : `Você já sabe quando a indústria vai pagar a comissão ${feminino ? "desta parcela" : "deste pedido"}?`}
+                : pedido.pagaOCliente
+                  ? `Você já sabe quando o cliente vai pagar ${feminino ? "esta parcela" : "este pedido"}?`
+                  : `Você já sabe quando a indústria vai pagar a comissão ${feminino ? "desta parcela" : "deste pedido"}?`}
             </p>
           </div>
 
@@ -355,6 +373,7 @@ export function PainelAcerto({
             marcar={acoes.naoPago}
             desmarcar={acoes.desmarcarNaoPago}
             aoSalvar={salvouNaoPago}
+            quem={pedido.pagaOCliente ? "o cliente" : "a indústria"}
           />
         </section>
       )}
@@ -464,7 +483,7 @@ function Entrega({ pedido, salvar }: { pedido: LinhaPedido; salvar: AcaoDaLinha 
         <div className="flex flex-wrap items-start gap-3">
           <CampoData
             name="entregueEm"
-            rotulo="A indústria entregou em"
+            rotulo={pedido.pagaOCliente ? "Entregue em" : "A indústria entregou em"}
             defaultValue={pedido.entregueEm ?? ""}
             onChange={(valor) => {
               setData(valor);
@@ -499,7 +518,7 @@ function Entrega({ pedido, salvar }: { pedido: LinhaPedido; salvar: AcaoDaLinha 
         <ErroGeral />
 
         <p className="text-rotulo text-tinta-2 leading-relaxed">
-          Serve só para acompanhar se a indústria entregou no prazo
+          Serve só para acompanhar se {pedido.pagaOCliente ? "a entrega saiu" : "a indústria entregou"} no prazo
           {pedido.prazoEntrega && ` (prometido para ${DATA.format(paraData(pedido.prazoEntrega))})`}. Não é a
           data do pagamento e não muda o mês nem o valor da comissão — pode salvar mesmo sem ter recebido.
         </p>
@@ -650,22 +669,31 @@ function Recebi({
           name="valorRecebido"
           // Curto, numa linha só: em duas, a caixa descia e saía da linha da
           // do %. O resto vai na dica, embaixo.
-          rotulo="Valor da venda"
-          dica="A venda que a indústria considerou — não a comissão."
+          rotulo={pedido.pagaOCliente ? "Valor recebido" : "Valor da venda"}
+          dica={
+            pedido.pagaOCliente
+              ? "O que o cliente pagou, sem o IPI."
+              : "A venda que a indústria considerou — não a comissão."
+          }
           defaultValue={valor}
           onChange={(e) => setValor(e.currentTarget.value)}
           placeholder={`Ex.: ${cheio}`}
           className="basis-56 grow sm:grow-0"
         />
 
-        <Campo
-          name="comissaoPercentualRecebido"
-          rotulo="% da comissão"
-          numero="decimal"
-          defaultValue={percentual}
-          onChange={(e) => setPercentual(e.currentTarget.value)}
-          className="basis-28 grow-0"
-        />
+        {/* No plano Fornecedor o acerto é o próprio valor pago: 100%, fixo. */}
+        {pedido.pagaOCliente ? (
+          <input type="hidden" name="comissaoPercentualRecebido" value={percentual} />
+        ) : (
+          <Campo
+            name="comissaoPercentualRecebido"
+            rotulo="% da comissão"
+            numero="decimal"
+            defaultValue={percentual}
+            onChange={(e) => setPercentual(e.currentTarget.value)}
+            className="basis-28 grow-0"
+          />
+        )}
 
         {/* O caso de quase sempre — a indústria pagou o combinado — num toque,
             em vez de redigitar o valor que está na linha de cima. */}
@@ -696,7 +724,7 @@ function Recebi({
         )}
       </div>
 
-      {pareceComissao && (
+      {pareceComissao && !pedido.pagaOCliente && (
         <p
           role="status"
           className="flex items-start gap-2.5 rounded-suave border border-destaque bg-destaque-fraco px-4 py-3
@@ -719,7 +747,7 @@ function Recebi({
           // se pode escolher: o campo recomeça do que vale agora.
           key={mesDela}
           name="contaEm"
-          rotulo="Em que mês a indústria pagou?"
+          rotulo={`Em que mês ${quemPaga(pedido)} pagou?`}
           defaultValue={pagouEm}
           onChange={setContaEm}
           hoje={pedido.hoje}
@@ -741,16 +769,25 @@ function Recebi({
       <div aria-live="polite" className="rounded-suave border border-filete bg-folha px-4 py-3.5 space-y-2">
         {recebe === null ? (
           <p className="text-corpo text-tinta-2 leading-relaxed">
-            Digite o valor da venda que a indústria considerou — normalmente o{" "}
-            {feminino ? "da parcela" : "do pedido"},{" "}
-            <span className="numerico">{formatarMoeda(pedido.base)}</span>. A comissão é esse valor × o %.
+            {pedido.pagaOCliente ? (
+              <>
+                Digite o que o cliente pagou — normalmente o valor {feminino ? "da parcela" : "do pedido"},{" "}
+                <span className="numerico">{formatarMoeda(pedido.base)}</span>.
+              </>
+            ) : (
+              <>
+                Digite o valor da venda que a indústria considerou — normalmente o{" "}
+                {feminino ? "da parcela" : "do pedido"},{" "}
+                <span className="numerico">{formatarMoeda(pedido.base)}</span>. A comissão é esse valor × o %.
+              </>
+            )}
           </p>
         ) : (
           <>
             <p className="text-rotulo font-semibold uppercase tracking-wide text-tinta-2">Ao salvar, fica assim:</p>
             <ul className="space-y-1.5 text-corpo text-tinta-2 leading-relaxed">
               <li>
-                Comissão recebida:{" "}
+                {pedido.pagaOCliente ? "Recebido" : "Comissão recebida"}:{" "}
                 <strong className="text-medio font-semibold text-tinta numerico">{formatarMoeda(recebe)}</strong>
                 {diferenca === 0 ? (
                   " — igual ao previsto."
@@ -776,14 +813,14 @@ function Recebi({
         )}
 
         <p className="text-corpo text-tinta-2 leading-relaxed">
-          A comissão {feminino ? "desta parcela" : "deste pedido"} conta em{" "}
+          {pedido.pagaOCliente ? "O recebimento" : "A comissão"} {feminino ? "desta parcela" : "deste pedido"} conta em{" "}
           <strong className="font-semibold text-tinta">{nomeDaCompetencia(pagouEm)}</strong>
           {pagouEm !== mesDela &&
             ` (${feminino ? "a parcela" : "o pedido"} é de ${nomeCurtoDaCompetencia(mesDela, pagouEm)})`}
           {!pedido.parcela &&
             !marcado &&
             pagamento.fechaNoDia !== null &&
-            ", porque a indústria paga no mês seguinte ao faturamento"}
+            `, porque ${quemPaga(pedido)} paga no mês seguinte ao faturamento`}
           .{" "}
           {/* No atrasado, quem diz o mês é o "Em que mês a indústria pagou?". */}
           {!pedido.parcela && !marcado && !mudandoMes && (
@@ -799,7 +836,9 @@ function Recebi({
         </p>
         <p className="text-rotulo text-tinta-2 numerico">
           {pedido.parcela ? `Parcela ${pedido.parcela.numero} de ${pedido.parcela.total}: ` : "Previsto: "}
-          {formatarMoeda(pedido.base)} × {formatarPercentual(pedido.percentual)} = {formatarMoeda(pedido.previsto)}.
+          {pedido.pagaOCliente
+            ? `${formatarMoeda(pedido.previsto)}.`
+            : `${formatarMoeda(pedido.base)} × ${formatarPercentual(pedido.percentual)} = ${formatarMoeda(pedido.previsto)}.`}
         </p>
       </div>
 

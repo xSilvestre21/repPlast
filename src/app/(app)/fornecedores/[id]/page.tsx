@@ -4,6 +4,7 @@ import { AcaoComRecusa } from "@/components/acao-com-recusa";
 import { Botao, BotaoLink, Cabecalho, Selo } from "@/components/ui";
 import { dadosPagamentoDe } from "@/lib/dados-pagamento";
 import { escreverNumeroBr } from "@/lib/numero-br";
+import { ehPlanoFornecedor } from "@/lib/planos";
 import { escopoAtual } from "@/lib/sessao";
 
 import {
@@ -62,6 +63,10 @@ export default async function PaginaFornecedor({
 
   if (!fornecedor) notFound();
 
+  // Plano Fornecedor: esta é a própria empresa — a única indústria, que não se
+  // exclui nem se inativa, e cuja lista nem existe (`fornecedores/page.tsx`).
+  const empresaPropria = ehPlanoFornecedor(plano);
+
   const parametros = await searchParams;
   /*
    * A ficha abre para LEITURA, como a do cliente e a do produto: IPI, comissão
@@ -73,7 +78,7 @@ export default async function PaginaFornecedor({
   const editavel = ehAdmin && parametros.editar === "1";
 
   // Se dá para excluir, e o que a exclusão leva junto — dito antes do clique.
-  const [produtosDela, pedidosDela, propostasDela] = ehAdmin
+  const [produtosDela, pedidosDela, propostasDela] = ehAdmin && !empresaPropria
     ? await Promise.all([
         db.produto.count({
           where: { organizacaoId, OR: [{ fornecedorId: id }, { fornecedorTampaId: id }] },
@@ -115,10 +120,14 @@ export default async function PaginaFornecedor({
   return (
     <Pagina>
       <Cabecalho
-        voltar={{ href: "/fornecedores", rotulo: "Fornecedores" }}
+        voltar={empresaPropria ? undefined : { href: "/fornecedores", rotulo: "Fornecedores" }}
         icone={Factory}
         titulo={fornecedor.nome}
-        descricao="Condições comerciais, logo e aditivos desta indústria."
+        descricao={
+          empresaPropria
+            ? "Os dados da empresa que saem nos pedidos, o logo, os materiais e os aditivos."
+            : "Condições comerciais, logo e aditivos desta indústria."
+        }
         selo={!fornecedor.ativo ? <Selo tom="cancelado">Inativa</Selo> : undefined}
         acao={
           ehAdmin && (
@@ -142,22 +151,26 @@ export default async function PaginaFornecedor({
             {/* Inativar é o caminho da representação que acabou: some das
                 escolhas sem apagar nada. Excluir fica para o cadastro feito por
                 engano — e nem é possível depois que há produto. */}
-            <AcaoComRecusa acao={alternarAtivoFornecedor.bind(null, fornecedor.id)} alinhamento="inicio">
-              <Botao
-                type="submit"
-                variante="secundaria"
-                icone={fornecedor.ativo ? CircleOff : CircleCheck}
-              >
-                {fornecedor.ativo ? "Marcar como inativa" : "Reativar"}
-              </Botao>
-            </AcaoComRecusa>
-            <BotaoExcluir
-              rotulo="Excluir indústria"
-              nome={fornecedor.nome}
-              aviso={avisoExclusao}
-              impedimento={impedimentoExclusao}
-              acao={excluirFornecedor.bind(null, fornecedor.id)}
-            />
+            {!empresaPropria && (
+              <>
+                <AcaoComRecusa acao={alternarAtivoFornecedor.bind(null, fornecedor.id)} alinhamento="inicio">
+                  <Botao
+                    type="submit"
+                    variante="secundaria"
+                    icone={fornecedor.ativo ? CircleOff : CircleCheck}
+                  >
+                    {fornecedor.ativo ? "Marcar como inativa" : "Reativar"}
+                  </Botao>
+                </AcaoComRecusa>
+                <BotaoExcluir
+                  rotulo="Excluir indústria"
+                  nome={fornecedor.nome}
+                  aviso={avisoExclusao}
+                  impedimento={impedimentoExclusao}
+                  acao={excluirFornecedor.bind(null, fornecedor.id)}
+                />
+              </>
+            )}
           </div>
           )
         }
@@ -183,6 +196,7 @@ export default async function PaginaFornecedor({
           rotuloEnvio="Salvar alterações"
           editavel={editavel}
           podeEditar={ehAdmin}
+          empresaPropria={empresaPropria}
           valores={{
             nome: fornecedor.nome,
             razaoSocial: fornecedor.razaoSocial ?? "",

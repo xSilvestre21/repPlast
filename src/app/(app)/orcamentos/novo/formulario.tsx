@@ -24,10 +24,13 @@ export function FormularioNovoOrcamento({
   clientes,
   fornecedores,
   acao,
+  industriaUnica = false,
 }: {
   clientes: Opcao[];
   fornecedores: Opcao[];
   acao: (estado: EstadoFormulario, formData: FormData) => Promise<EstadoFormulario>;
+  /** Plano Fornecedor: a indústria é a própria empresa, num campo oculto. */
+  industriaUnica?: boolean;
 }) {
   const [estado, enviar, enviando] = useActionState(acao, {});
 
@@ -40,8 +43,12 @@ export function FormularioNovoOrcamento({
 
       <SecaoCartao
         icone={Handshake}
-        titulo="Para quem e de quem"
-        descricao="A proposta é de uma única indústria — é a alíquota de IPI dela que fica congelada aqui."
+        titulo={industriaUnica ? "Para quem" : "Para quem e de quem"}
+        descricao={
+          industriaUnica
+            ? "O cliente desta proposta — cadastrado ou não. O IPI da empresa fica congelado aqui."
+            : "A proposta é de uma única indústria — é a alíquota de IPI dela que fica congelada aqui."
+        }
       >
         <div className="space-y-4">
           <div className="flex flex-wrap gap-2">
@@ -89,12 +96,16 @@ export function FormularioNovoOrcamento({
               </>
             )}
 
-            <SelecaoBuscavel
-              name="fornecedorId"
-              rotulo="Indústria"
-              required
-              opcoes={fornecedores}
-            />
+            {industriaUnica && fornecedores.length === 1 ? (
+              <input type="hidden" name="fornecedorId" value={fornecedores[0].id} />
+            ) : (
+              <SelecaoBuscavel
+                name="fornecedorId"
+                rotulo="Indústria"
+                required
+                opcoes={fornecedores}
+              />
+            )}
           </div>
 
           {!cadastrado && (

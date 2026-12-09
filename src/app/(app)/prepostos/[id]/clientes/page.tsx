@@ -5,6 +5,7 @@ import { Pagina } from "@/components/pagina";
 import { SoAdministrador } from "@/components/so-administrador";
 import { Cabecalho } from "@/components/ui";
 import { nomeCompleto } from "@/lib/nome-usuario";
+import { nomesDaEquipe, temEquipe } from "@/lib/planos";
 import { escopoAtual } from "@/lib/sessao";
 
 import { definirClientesDoPreposto } from "../../acoes";
@@ -26,12 +27,12 @@ export default async function PaginaClientesDoPreposto({
   if (!ehAdmin) {
     return (
       <SoAdministrador
-        oQue="Cuidar da equipe de prepostos — acesso, comissão e clientes de cada um — é com o administrador do escritório. A sua comissão está em Comissões."
+        oQue={`Cuidar da equipe de ${nomesDaEquipe(plano).varios} — acesso, comissão e clientes de cada um — é com o administrador do ${nomesDaEquipe(plano).casa}. A sua comissão está em Comissões.`}
         voltar={{ href: "/comissoes", rotulo: "Ver a sua comissão" }}
       />
     );
   }
-  if (plano !== "PLUS") notFound();
+  if (!temEquipe(plano)) notFound();
 
   const [preposto, clientes] = await Promise.all([
     db.usuario.findFirst({
@@ -68,7 +69,7 @@ export default async function PaginaClientesDoPreposto({
         voltar={{ href: `/prepostos/${preposto.id}`, rotulo: nome }}
         icone={Users}
         titulo={`Clientes de ${preposto.nome}`}
-        descricao="Marque os clientes que ele atende: ele passa a ver o cadastro, os produtos e lançar pedido para eles. Um cliente pode ser de mais de um preposto — e a comissão de cada pedido se divide só com quem for escolhido no próprio pedido."
+        descricao={`Marque os clientes que ele atende: ele passa a ver o cadastro, os produtos e lançar pedido para eles. Um cliente pode ser de mais de um ${nomesDaEquipe(plano).um} — e a comissão de cada pedido se divide só com quem for escolhido no próprio pedido.`}
       />
       <ListaClientesDoPreposto
         nome={preposto.nome}

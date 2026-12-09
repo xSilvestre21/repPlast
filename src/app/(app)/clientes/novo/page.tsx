@@ -19,8 +19,9 @@ export default async function PaginaNovoCliente({ searchParams }: PageProps<"/cl
    */
   const escopo = await escopoAtual();
   const { organizacaoId, db } = escopo;
-  // Cadastro é do administrador; o preposto que chega por link fica sabendo.
-  if (!escopo.ehAdmin) {
+  // Cadastro é do administrador (e, no plano Fornecedor, do vendedor); o
+  // preposto que chega por link fica sabendo.
+  if (!escopo.podeCadastrar) {
     return (
       <SoAdministrador
         oQue="Cadastrar cliente novo é com o administrador do escritório. Os clientes que você atende estão em Clientes."

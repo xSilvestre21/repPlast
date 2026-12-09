@@ -39,7 +39,7 @@ import {
   formatarMoeda,
 } from "@/components/ui";
 import { escreverNumeroBr } from "@/lib/numero-br";
-import { valorMensal } from "@/lib/planos";
+import { ehPlanoFornecedor, nomesDaEquipe, temEquipe, valorMensal } from "@/lib/planos";
 import { escopoAtual } from "@/lib/sessao";
 import { emTesteGratis, escreverDia } from "@/lib/teste-gratis";
 
@@ -72,17 +72,21 @@ export default async function PaginaPreposto({
    */
   const editavel = (await searchParams).editar === "1";
   const { organizacaoId, db, ehAdmin, plano } = await escopoAtual();
+  const nomes = nomesDaEquipe(plano);
+  // Plano Fornecedor: um vendedor da empresa. A comissão é da venda, e a
+  // indústria é uma só — a própria empresa, marcada para todos.
+  const planoFornecedor = ehPlanoFornecedor(plano);
 
   // O mesmo porteiro da lista: preposto não administra preposto.
   if (!ehAdmin) {
     return (
       <SoAdministrador
-        oQue="Cuidar da equipe de prepostos — acesso, comissão e clientes de cada um — é com o administrador do escritório. A sua comissão está em Comissões."
+        oQue={`Cuidar da equipe de ${nomes.varios} — acesso, comissão e clientes de cada um — é com o administrador do ${nomes.casa}. A sua comissão está em Comissões.`}
         voltar={{ href: "/comissoes", rotulo: "Ver a sua comissão" }}
       />
     );
   }
-  if (plano !== "PLUS") notFound();
+  if (!temEquipe(plano)) notFound();
 
   const ficha = await fichaDoPreposto(db, organizacaoId, id);
   if (!ficha) notFound();
@@ -119,19 +123,23 @@ export default async function PaginaPreposto({
   const mensalidadeDepois = valorMensal(plano, ativos + (preposto.ativo ? -1 : 1));
   const agora = formatarMoeda(mensalidadeAgora.toString());
   const depois = formatarMoeda(mensalidadeDepois.toString());
+  // No Fornecedor cada pessoa paga; no Max, só quem passa dos inclusos.
+  const comEle = planoFornecedor
+    ? "Com ele, a empresa paga uma pessoa a mais"
+    : "Com ele, o escritório passa dos prepostos inclusos no plano";
   const mudaMensalidade =
     !assinatura?.asaasAssinaturaId || mensalidadeAgora.equals(mensalidadeDepois)
       ? ""
       : primeiraCobranca
         ? preposto.ativo
-          ? ` A mensalidade do escritório cai de ${agora} para ${depois} já na primeira cobrança, em ` +
+          ? ` A mensalidade do ${nomes.casa} cai de ${agora} para ${depois} já na primeira cobrança, em ` +
             `${primeiraCobranca} — no teste grátis nenhum mês foi usado.`
-          : ` Com ele, o escritório passa dos prepostos inclusos no plano: a mensalidade sobe de ${agora} ` +
+          : ` ${comEle}: a mensalidade sobe de ${agora} ` +
             `para ${depois} já na primeira cobrança, em ${primeiraCobranca}.`
         : preposto.ativo
-          ? ` A mensalidade do escritório cai de ${agora} para ${depois} a partir da fatura seguinte à ` +
+          ? ` A mensalidade do ${nomes.casa} cai de ${agora} para ${depois} a partir da fatura seguinte à ` +
             `que está em aberto — essa continua com ${agora}, porque o mês já foi usado com ele.`
-          : ` Com ele, o escritório passa dos prepostos inclusos no plano: a mensalidade sobe de ${agora} ` +
+          : ` ${comEle}: a mensalidade sobe de ${agora} ` +
             `para ${depois}, já na fatura em aberto, sem cobrança proporcional.`;
   const perguntaAcesso = preposto.ativo
     ? {
@@ -146,7 +154,8 @@ export default async function PaginaPreposto({
         titulo: `Devolver o acesso de ${preposto.nomeCompleto}?`,
         texto:
           `${preposto.nome} volta a entrar no sistema com o e-mail e a senha de antes, e a ver ` +
-          "os clientes e as indústrias marcados para ele." + mudaMensalidade,
+          (planoFornecedor ? "os clientes dele." : "os clientes e as indústrias marcados para ele.") +
+          mudaMensalidade,
         rotulo: "Devolver o acesso",
         perigo: false,
       };
@@ -185,6 +194,7 @@ export default async function PaginaPreposto({
               fornecedorIds: preposto.fornecedores.map((f) => f.fornecedor.id),
             }}
             industrias={opcoes}
+            planoFornecedor={planoFornecedor}
           />
         </div>
       </Pagina>
@@ -195,7 +205,7 @@ export default async function PaginaPreposto({
     <Pagina>
       <Cabecalho
         titulo={preposto.nomeCompleto}
-        voltar={{ href: "/prepostos", rotulo: "Prepostos" }}
+        voltar={{ href: "/prepostos", rotulo: nomes.Varios }}
         selo={selo}
         acao={
           <div className="flex flex-wrap items-start gap-2">
@@ -257,21 +267,25 @@ export default async function PaginaPreposto({
                 {percentual ? (
                   <>
                     <span className="numerico font-semibold">{percentual}%</span>{" "}
-                    <span className="text-tinta-3">do que a indústria paga</span>
+                    <span className="text-tinta-3">
+                      {planoFornecedor ? "do valor das vendas" : "do que a indústria paga"}
+                    </span>
                   </>
                 ) : (
                   <span className="text-tinta-3">sem acordo definido</span>
                 )}
               </Dado>
-              <Dado icone={Factory} rotulo="Indústrias">
-                {industrias.length === 0 ? (
-                  <a href={`/prepostos/${preposto.id}?editar=1`} className="text-tinta-3 hover:text-carimbo transition-colors">
-                    nenhuma — ele não vê indústria; marcar
-                  </a>
-                ) : (
-                  industrias.join(", ")
-                )}
-              </Dado>
+              {!planoFornecedor && (
+                <Dado icone={Factory} rotulo="Indústrias">
+                  {industrias.length === 0 ? (
+                    <a href={`/prepostos/${preposto.id}?editar=1`} className="text-tinta-3 hover:text-carimbo transition-colors">
+                      nenhuma — ele não vê indústria; marcar
+                    </a>
+                  ) : (
+                    industrias.join(", ")
+                  )}
+                </Dado>
+              )}
               <Dado icone={CalendarDays} rotulo="Inscrito em">
                 {MES_ANO.format(preposto.criadoEm)}
               </Dado>
@@ -331,11 +345,16 @@ export default async function PaginaPreposto({
 
               <dl className="grid gap-4 sm:grid-cols-3">
                 <Valor rotulo="Prevista" valor={comissao.prevista} nota="a fatia dele no que vendeu" />
-                <Valor rotulo="Recebida" valor={comissao.recebida} nota="no que a indústria já acertou" tom="verde" />
+                <Valor
+                  rotulo="Recebida"
+                  valor={comissao.recebida}
+                  nota={planoFornecedor ? "no que os clientes já pagaram" : "no que a indústria já acertou"}
+                  tom="verde"
+                />
                 <Valor
                   rotulo="Falta pagar"
                   valor={comissao.aRepassar}
-                  nota="o que o escritório deve a ele"
+                  nota={`o que o ${nomes.casa} deve a ele`}
                   tom={Number(comissao.aRepassar) > 0 ? "perigo" : undefined}
                 />
               </dl>

@@ -47,16 +47,19 @@ export function secoesDoRelatorio(dados: DadosDosGraficos): Secao[] {
 
   // O tom e o ícone de cada seção são os do cartão dela na tela: quem recebe
   // o papel reconhece a seção pela placa antes de ler o título.
-  barrasOuTexto(
-    "Comissão por indústria",
-    dados.mes,
-    dados.porIndustria,
-    "Nenhum pedido enviado neste mês.",
-    { rotuloResiduo: "Outras", tom: "pessego", icone: "industria" },
-  );
+  // No plano Fornecedor a indústria é uma só, a própria empresa.
+  if (!dados.planoFornecedor) {
+    barrasOuTexto(
+      "Comissão por indústria",
+      dados.mes,
+      dados.porIndustria,
+      "Nenhum pedido enviado neste mês.",
+      { rotuloResiduo: "Outras", tom: "pessego", icone: "industria" },
+    );
+  }
 
   barrasOuTexto(
-    "Comissão por cliente",
+    dados.planoFornecedor && dados.ehAdmin ? "Vendas por cliente" : "Comissão por cliente",
     dados.mes,
     dados.porCliente,
     "Nenhum pedido enviado neste mês.",
@@ -65,10 +68,10 @@ export function secoesDoRelatorio(dados: DadosDosGraficos): Secao[] {
 
   if (dados.porPreposto) {
     barrasOuTexto(
-      "Comissão por preposto",
+      dados.planoFornecedor ? "Comissão por vendedor" : "Comissão por preposto",
       dados.mes,
       dados.porPreposto,
-      "Nenhum pedido deste mês está creditado a um preposto.",
+      `Nenhum pedido deste mês está creditado a um ${dados.planoFornecedor ? "vendedor" : "preposto"}.`,
       { tom: "mar", icone: "preposto" },
     );
   }
@@ -167,7 +170,7 @@ export function relatorioDosGraficos(
     // recebido é resultado alcançado; a diferença é saldo, e o sinal decide.
     totais: [
       {
-        rotulo: "Previsto",
+        rotulo: dados.planoFornecedor && dados.ehAdmin ? "Vendido" : "Previsto",
         valor: moeda(dados.vista.previsto),
         detalhe: `${dados.pedidosDoMes} ${dados.pedidosDoMes === 1 ? "pedido" : "pedidos"} no mês`,
       },

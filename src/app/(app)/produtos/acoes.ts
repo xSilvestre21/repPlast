@@ -10,7 +10,7 @@ import {
   type EstadoFormulario,
 } from "@/lib/erro-formulario";
 import { recusaExcluirProduto } from "@/lib/recusa-exclusao";
-import { escopoAtual, exigirAdmin } from "@/lib/sessao";
+import { escopoAtual, exigirCadastro } from "@/lib/sessao";
 
 import { contaDoProduto, dadosDoFormulario, lerAditivos } from "./leitura";
 
@@ -24,10 +24,32 @@ const PRODUTO_SUMIU =
  * Cadastro de produto é do administrador: o preposto consulta,
  * mas não cria, altera nem exclui. O banco recusa de todo jeito (migration
  * `cadastros_so_do_admin`); a checagem aqui é para a mensagem ser legível.
+ *
+ * No plano Fornecedor o vendedor também cadastra, e altera e exclui só o que
+ * ele mesmo cadastrou (`criadoPorId`, migration `regras_plano_fornecedor`).
  */
 async function contexto() {
-  await exigirAdmin();
+  await exigirCadastro();
   return escopoAtual();
+}
+
+/**
+ * O vendedor só mexe no produto que cadastrou. O banco recusaria de todo
+ * jeito, mas com zero linhas alteradas — e a tela diria que o produto sumiu.
+ */
+async function exigirQueEhDoAutor(escopo: Awaited<ReturnType<typeof contexto>>, produtoId: string) {
+  if (escopo.ehAdmin) return;
+
+  const produto = await escopo.db.produto.findFirst({
+    where: { id: produtoId, organizacaoId: escopo.organizacaoId },
+    select: { criadoPorId: true },
+  });
+  if (!produto) throw new ErroParaUsuario(PRODUTO_SUMIU);
+  if (produto.criadoPorId !== escopo.usuarioId) {
+    throw new ErroParaUsuario(
+      "Só quem cadastrou este produto, ou o fornecedor, pode alterá-lo. Se precisar de outro jeito, cadastre um produto seu.",
+    );
+  }
 }
 
 /** Confirma que indústrias, cliente e aditivos pertencem ao escritório antes de gravar. */
@@ -93,7 +115,7 @@ export async function criarProduto(
   formData: FormData,
 ): Promise<EstadoFormulario> {
   try {
-    const { organizacaoId, db } = await contexto();
+    const { organizacaoId, usuarioId, db } = await contexto();
     const dados = dadosDoFormulario(formData);
     const aditivos = lerAditivos(formData);
 
@@ -109,6 +131,7 @@ export async function criarProduto(
     await db.produto.create({
       data: {
         organizacaoId,
+        criadoPorId: usuarioId,
         ...dados,
         aditivos: { create: aditivos.map((aditivoId) => ({ aditivoId })) },
       },
@@ -140,7 +163,7 @@ export async function criarProdutoDoItem(
   let destino: string;
 
   try {
-    const { organizacaoId, db } = await contexto();
+    const { organizacaoId, usuarioId, db } = await contexto();
 
     const item = await db.orcamentoItem.findFirst({
       where: { id: itemId, orcamento: { organizacaoId } },
@@ -192,6 +215,7 @@ export async function criarProdutoDoItem(
     const produto = await db.produto.create({
       data: {
         organizacaoId,
+        criadoPorId: usuarioId,
         ...dados,
         aditivos: { create: aditivos.map((aditivoId) => ({ aditivoId })) },
       },
@@ -239,7 +263,9 @@ export async function atualizarProduto(
   formData: FormData,
 ): Promise<EstadoFormulario> {
   try {
-    const { organizacaoId, db } = await contexto();
+    const escopo = await contexto();
+    const { organizacaoId, db } = escopo;
+    await exigirQueEhDoAutor(escopo, id);
     const dados = dadosDoFormulario(formData);
     const aditivos = lerAditivos(formData);
 
@@ -283,7 +309,9 @@ export async function excluirProduto(
   _formData: FormData,
 ): Promise<EstadoFormulario> {
   try {
-    const { organizacaoId, db } = await contexto();
+    const escopo = await contexto();
+    const { organizacaoId, db } = escopo;
+    await exigirQueEhDoAutor(escopo, id);
 
     const recusa = recusaExcluirProduto(await db.pedidoItem.count({ where: { produtoId: id } }));
     if (recusa) throw new ErroParaUsuario(recusa);
@@ -328,7 +356,9 @@ export async function excluirProduto(
  * clique, quando o cliente voltar a comprar.
  */
 async function gravarAlternarAtivoProduto(id: string, _formData: FormData): Promise<void> {
-  const { organizacaoId, db } = await contexto();
+  const escopo = await contexto();
+  const { organizacaoId, db } = escopo;
+  await exigirQueEhDoAutor(escopo, id);
 
   const produto = await db.produto.findFirst({
     where: { id, organizacaoId },

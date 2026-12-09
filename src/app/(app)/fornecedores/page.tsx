@@ -2,6 +2,9 @@ import { Factory, Plus } from "lucide-react";
 
 import { BotaoLink, Cabecalho } from "@/components/ui";
 import { parametrosDaLista } from "@/lib/busca-lembrada-servidor";
+import { redirect } from "next/navigation";
+
+import { ehPlanoFornecedor } from "@/lib/planos";
 import { escopoAtual } from "@/lib/sessao";
 import { soIndustriasMarcadas } from "@/lib/industrias-do-ator";
 import { ContagemDaLista, ContagemProvider } from "@/components/contagem-lista";
@@ -11,8 +14,21 @@ import { buscarFornecedores, situacaoDoParametro } from "./consulta";
 import { ListaFornecedores } from "./lista";
 
 export default async function PaginaFornecedores({ searchParams }: PageProps<"/fornecedores">) {
-  const { organizacaoId, usuarioId, ehAdmin, db } = await escopoAtual();
+  const { organizacaoId, usuarioId, ehAdmin, plano, db } = await escopoAtual();
   const ator = { ehAdmin, usuarioId };
+
+  /*
+   * No plano Fornecedor não há lista: a indústria é uma só, a própria empresa,
+   * e a aba leva direto à ficha dela. Sem ela à vista (o vendedor ainda não
+   * marcado), a lista vazia de sempre explica.
+   */
+  if (ehPlanoFornecedor(plano)) {
+    const propria = await db.fornecedor.findFirst({
+      where: { organizacaoId, ...soIndustriasMarcadas(ator) },
+      select: { id: true },
+    });
+    if (propria) redirect(`/fornecedores/${propria.id}`);
+  }
   // Sem filtro na URL, a busca que a pessoa deixou nesta seção (`busca-lembrada.ts`).
   const parametros = await parametrosDaLista("fornecedores", await searchParams);
 

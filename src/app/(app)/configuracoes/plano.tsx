@@ -28,6 +28,13 @@ import { type CodigoPlano, PLANOS, valorMensal } from "@/lib/planos";
  * "2 de 3 prepostos inclusos em uso"; passando dos inclusos, "4 prepostos: 3
  * inclusos + 1 adicional" — antes saía "4 de 3 prepostos inclusos em uso".
  */
+/** "3 pessoas: você e 2 vendedores" — a conta do plano Fornecedor. */
+function pessoas(vendedores: number): string {
+  const total = vendedores + 1;
+  if (vendedores === 0) return "1 pessoa: você";
+  return `${total} pessoas: você e ${vendedores === 1 ? "1 vendedor" : `${vendedores} vendedores`}`;
+}
+
 function usoDosPrepostos(ativos: number, inclusos: number): string {
   if (ativos <= inclusos) return `${ativos} de ${inclusos} prepostos inclusos em uso`;
   const extras = ativos - inclusos;
@@ -58,6 +65,12 @@ export function CartaoPlano({
   cancelar: (estado: EstadoFormulario, formData: FormData) => Promise<EstadoFormulario>;
 }) {
   const atual = PLANOS[plano];
+  /*
+   * O Fornecedor não troca de plano (`trocarPlano` recusa): o cartão mostra só
+   * o atual, com a conta por pessoa, e o cancelamento. A troca de sempre é
+   * entre o Solo e o Max.
+   */
+  const trocavel = !atual.porPessoa;
   const outro = PLANOS[plano === "PLUS" ? "PADRAO" : "PLUS"];
   const mensalidadeAgora = valorMensal(atual.codigo, prepostosAtivos);
   const mensalidadeDepois = valorMensal(outro.codigo, prepostosAtivos);
@@ -107,7 +120,7 @@ export function CartaoPlano({
           cobrado.
         </div>
       )}
-      <div className="grid gap-4 sm:grid-cols-2 sm:items-start">
+      <div className={`grid gap-4 sm:items-start ${trocavel ? "sm:grid-cols-2" : ""}`}>
         <div className="rounded-suave border border-filete p-4">
           <div className="flex items-center justify-between gap-3">
             <p className="text-realce font-semibold text-tinta">{atual.nome}</p>
@@ -117,9 +130,12 @@ export function CartaoPlano({
             <span className="text-tinta font-semibold tabular-nums">{formatarMoeda(mensalidadeAgora.toString())}</span>
             {" "}por mês
             {atual.codigo === "PLUS" && ` · ${usoDosPrepostos(prepostosAtivos, atual.prepostosInclusos)}`}
+            {atual.porPessoa &&
+              ` · ${formatarMoeda(atual.precoMensal.toString())} × ${pessoas(prepostosAtivos)}`}
           </p>
         </div>
 
+        {trocavel && (
         <div className="rounded-suave border border-filete p-4">
           <p className="text-realce font-semibold text-tinta">{outro.nome}</p>
           <p className="mt-1 text-mini text-tinta-2">{outro.publico}</p>
@@ -140,6 +156,7 @@ export function CartaoPlano({
             ))}
           </ul>
         </div>
+        )}
       </div>
 
       {ultimoDiaDeAcesso ? (
@@ -155,6 +172,7 @@ export function CartaoPlano({
         </div>
       ) : (
         <>
+          {trocavel && (
           <div className="mt-5 flex flex-col items-end gap-2 sm:flex-row sm:items-center sm:justify-end sm:gap-4">
             <p className="text-mini text-tinta-3 sm:text-right">{quando}</p>
             <AcaoComRecusa
@@ -174,6 +192,7 @@ export function CartaoPlano({
               </Botao>
             </AcaoComRecusa>
           </div>
+          )}
 
           {temCobranca && (
             <div className="mt-5 flex justify-end border-t border-filete pt-4">

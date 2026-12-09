@@ -31,8 +31,15 @@ export function SecaoCabecalho({
   acao,
   prepostos,
   amostra = false,
+  planoFornecedor = false,
 }: {
   valores: ValoresCabecalho;
+  /**
+   * Plano Fornecedor: o pedido é da própria empresa, a 100% — o campo da
+   * comissão da indústria some (sem ele no envio, a ação deixa como está), e
+   * a escolha de preposto vira a do vendedor.
+   */
+  planoFornecedor?: boolean;
   /**
    * Pedido de amostra: sem preço, não tem IPI nem comissão a ajustar, e o
    * cartão some. Sem os campos no envio, a ação deixa os percentuais como
@@ -126,34 +133,47 @@ export function SecaoCabecalho({
         A ALÍQUOTA fica: ela é do pedido porque a indústria cobra uma só.
       */}
       {!amostra && (
-      <SecaoCartao icone={Percent} titulo="Impostos e comissão">
+      <SecaoCartao
+        icone={Percent}
+        titulo={planoFornecedor ? (prepostos ? "Imposto e vendedor" : "Imposto") : "Impostos e comissão"}
+      >
         <fieldset disabled={!editavel} className="grid gap-4 sm:grid-cols-2 items-start">
           <Campo
             name="ipiPercentual"
             rotulo="IPI"
             sufixo="%"
             numero="decimal"
-            dica="Veio da indústria e ficou congelado aqui. Quem tem IPI é decidido item a item."
+            dica={
+              planoFornecedor
+                ? "Veio do cadastro da empresa e ficou congelado aqui. Quem tem IPI é decidido item a item."
+                : "Veio da indústria e ficou congelado aqui. Quem tem IPI é decidido item a item."
+            }
             defaultValue={valores.ipiPercentual}
           />
 
-          <Campo
-            name="comissaoPercentual"
-            rotulo="Comissão"
-            sufixo="%"
-            numero="decimal"
-            dica="Não sai no PDF. Vazio usa o percentual da indústria."
-            defaultValue={valores.comissaoPercentual}
-          />
+          {!planoFornecedor && (
+            <Campo
+              name="comissaoPercentual"
+              rotulo="Comissão"
+              sufixo="%"
+              numero="decimal"
+              dica="Não sai no PDF. Vazio usa o percentual da indústria."
+              defaultValue={valores.comissaoPercentual}
+            />
+          )}
 
           {prepostos && (
             <Selecao
               name="representanteId"
-              rotulo="Dividir a comissão com"
-              dica="Só os prepostos que atendem este cliente. Não sai no PDF."
+              rotulo={planoFornecedor ? "Vendedor do pedido" : "Dividir a comissão com"}
+              dica={
+                planoFornecedor
+                  ? "Só os vendedores que atendem este cliente. A comissão dele sai deste pedido. Não sai no PDF."
+                  : "Só os prepostos que atendem este cliente. Não sai no PDF."
+              }
               defaultValue={valores.representanteId}
             >
-              <option value="">Ninguém — fica com o escritório</option>
+              <option value="">{planoFornecedor ? "Nenhum — venda da empresa" : "Ninguém — fica com o escritório"}</option>
               {prepostos.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.nome}

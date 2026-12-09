@@ -44,6 +44,7 @@ const BASE: LinhaPedido = {
   rateio: null,
   rateioRecebido: null,
   podeAcertar: true,
+  pagaOCliente: false,
   parcela: null,
   venda: "1000",
   prazoPagamento: null,

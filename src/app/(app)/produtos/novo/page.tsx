@@ -1,5 +1,6 @@
 import { SoAdministrador } from "@/components/so-administrador";
 import { BotaoLink, Cabecalho, EstadoVazio } from "@/components/ui";
+import { ehPlanoFornecedor } from "@/lib/planos";
 import { escopoAtual } from "@/lib/sessao";
 
 import { criarProduto, criarProdutoDoItem } from "../acoes";
@@ -13,8 +14,11 @@ import { Pagina } from "@/components/pagina";
 export default async function PaginaNovoProduto({ searchParams }: PageProps<"/produtos/novo">) {
   const { orcamentoItem } = await searchParams;
 
-  // Cadastro é do administrador; o preposto que chega por link fica sabendo.
-  if (!(await escopoAtual()).ehAdmin) {
+  // Cadastro é do administrador (e, no plano Fornecedor, do vendedor); o
+  // preposto que chega por link fica sabendo.
+  const { podeCadastrar, plano } = await escopoAtual();
+  const industriaUnica = ehPlanoFornecedor(plano);
+  if (!podeCadastrar) {
     return (
       <SoAdministrador
         oQue="Cadastrar produto é com o administrador do escritório."
@@ -105,6 +109,7 @@ export default async function PaginaNovoProduto({ searchParams }: PageProps<"/pr
           }
         />
         <FormularioProduto
+          industriaUnica={industriaUnica}
           fornecedores={fornecedores}
           clientes={clientes}
           valores={{
@@ -130,6 +135,7 @@ export default async function PaginaNovoProduto({ searchParams }: PageProps<"/pr
         descricao="Digite as medidas e veja a descrição e o preço se montarem."
       />
       <FormularioProduto
+        industriaUnica={industriaUnica}
         fornecedores={fornecedores}
         clientes={clientes}
         valores={{
